@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useGSAP } from "@gsap/react";
 import { ShieldCheck } from "lucide-react";
 import { api, type Status } from "../lib/api";
-import { NO_MOTION, gsap, netBackground } from "../lib/motion";
+import { NO_MOTION, gsap } from "../lib/motion";
 import { useSession } from "../lib/session";
 
 type Mode = "code" | "password" | "setup";
@@ -19,15 +19,6 @@ export default function Login() {
   const [canSetUp, setCanSetUp] = useState(false);
   const [emailLogin, setEmailLogin] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const bg = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!bg.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let fx: { destroy(): void } | undefined;
-    let gone = false;
-    netBackground(bg.current).then((f) => (gone ? f.destroy() : (fx = f))).catch(() => {});
-    return () => { gone = true; fx?.destroy(); };
-  }, []);
 
   useGSAP(() => {
     gsap.matchMedia().add(NO_MOTION, () => {
@@ -70,7 +61,6 @@ export default function Login() {
   const heading = mode === "setup" ? "Create the first administrator account." : mode === "password" ? "Sign in with your password." : step === "email" ? "Enter your email and we will send you a 6-digit code." : `We sent a code to ${email}. It works for 10 minutes.`;
   return (
     <div ref={root} className="grid min-h-full place-items-center overflow-y-auto p-6">
-      <div ref={bg} aria-hidden className="fixed inset-0" />
       <div className="relative flex flex-col items-center">
         <div className="cube-scene mb-14" aria-hidden>
           <div className="cube">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i}><ShieldCheck size={34} strokeWidth={1.25} className="text-accent" /></div>)}</div>

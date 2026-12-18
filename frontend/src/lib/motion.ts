@@ -32,15 +32,29 @@ function cssColor(token: string): number {
   return (r << 16) | (g << 8) | b;
 }
 
-/** Vanta's connected-nodes background, loaded on demand so three.js stays out of the main bundle. */
-export async function netBackground(el: HTMLElement): Promise<{ destroy(): void }> {
-  const [vanta, THREE] = await Promise.all([import("vanta/dist/vanta.net.min"), import("three")]);
+export type Backdrop = "net" | "globe" | "dots";
+type Effect = (options: Record<string, unknown>) => { destroy(): void };
+type Loaded = { default: Effect | { default?: Effect } };
+
+const effects: Record<Backdrop, () => Promise<Loaded>> = {
+  net: () => import("vanta/dist/vanta.net.min"),
+  globe: () => import("vanta/dist/vanta.globe.min"),
+  dots: () => import("vanta/dist/vanta.dots.min"),
+};
+const tuning = (kind: Backdrop): Record<string, unknown> =>
+  kind === "net" ? { points: 8, maxDistance: 22, spacing: 20, showDots: true }
+  : kind === "globe" ? { color2: cssColor("--color-ink-3"), size: 1.05 }
+  : { color2: cssColor("--color-ink-3"), size: 3, spacing: 36, showLines: true };
+
+/** One of Vanta's WebGL backgrounds in the accent colour, loaded on demand so three.js stays out of the main bundle. */
+export async function vantaBackground(el: HTMLElement, kind: Backdrop): Promise<{ destroy(): void }> {
+  const [vanta, THREE] = await Promise.all([effects[kind](), import("three")]);
   // Vanta ships as UMD, so depending on the bundler the effect is the default export, nested one level down, or on window.
-  const mod = vanta.default as unknown as { default?: typeof vanta.default };
-  const NET = typeof mod === "function" ? vanta.default : (mod.default ?? (window as unknown as { VANTA: { NET: typeof vanta.default } }).VANTA.NET);
-  return NET({
+  const mod = vanta.default as { default?: Effect } | Effect;
+  const effect = typeof mod === "function" ? mod : (mod.default ?? (window as unknown as { VANTA: Record<string, Effect> }).VANTA[kind.toUpperCase()]);
+  return effect({
     el, THREE, mouseControls: false, touchControls: false, gyroControls: false,
     color: cssColor("--color-accent"), backgroundColor: cssColor("--color-bg"), backgroundAlpha: 0,
-    points: 8, maxDistance: 22, spacing: 20, showDots: true,
+    ...tuning(kind),
   });
 }

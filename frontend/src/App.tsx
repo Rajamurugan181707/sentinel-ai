@@ -1,5 +1,8 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
+import Backdrop from "./components/Backdrop";
+import CursorLight from "./components/CursorLight";
+import type { Backdrop as Kind } from "./lib/motion";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import { pages } from "./lib/pages";
@@ -16,11 +19,18 @@ const Analyst = lazy(pages["/analyst"]);
 const Datasets = lazy(pages["/datasets"]);
 const Models = lazy(pages["/models"]);
 
+// Each screen gets its own Vanta effect, so moving around the app feels like moving through different views of the network.
+const kinds: Record<string, Kind> = { "/": "globe", "/traffic": "dots", "/anomalies": "net", "/threats": "globe", "/forecast": "dots", "/analyst": "net", "/datasets": "dots", "/models": "globe" };
+
 function Gate() {
   const { user, ready } = useSession();
+  const { pathname } = useLocation();
   if (!ready) return <p className="p-8 text-sm text-ink-3" role="status">Loading…</p>;
-  if (!user) return <Login />;
+  if (!user) return <><Backdrop kind="net" dim={false} /><CursorLight /><Login /></>;
   return (
+    <>
+    <Backdrop kind={kinds[pathname] ?? "globe"} dim />
+    <CursorLight />
     <Suspense fallback={<div className="p-8"><PageSkeleton /></div>}>
     <Routes>
       <Route element={<Layout />}>
@@ -36,6 +46,7 @@ function Gate() {
       </Route>
     </Routes>
     </Suspense>
+    </>
   );
 }
 
