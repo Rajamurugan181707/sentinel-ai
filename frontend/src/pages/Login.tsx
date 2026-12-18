@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ShieldCheck } from "lucide-react";
-import { api } from "../lib/api";
+import { api, type Status } from "../lib/api";
 import { useSession } from "../lib/session";
 
 export default function Login() {
@@ -10,6 +10,8 @@ export default function Login() {
   const [setup, setSetup] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [canSetUp, setCanSetUp] = useState(false);
+  useEffect(() => { api<Status>("/status").then((s) => setCanSetUp(s.setup_open)).catch(() => {}); }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -39,9 +41,9 @@ export default function Login() {
         <input id="pw" type="password" autoComplete={setup ? "new-password" : "current-password"} required minLength={setup ? 12 : 1} value={password} onChange={(e) => setPassword(e.target.value)} className={`${input} mb-4`} />
         {error && <p role="alert" className="mb-3 text-sm text-danger">{error}</p>}
         <button disabled={busy} className="h-10 w-full rounded-lg bg-ink text-sm font-medium text-bg transition-opacity disabled:opacity-60">{setup ? "Create account" : "Sign in"}</button>
-        <button type="button" onClick={() => { setSetup(!setup); setError(null); }} className="mt-4 text-xs text-ink-2 underline underline-offset-4">
+        {(canSetUp || setup) && <button type="button" onClick={() => { setSetup(!setup); setError(null); }} className="mt-4 text-xs text-ink-2 underline underline-offset-4">
           {setup ? "I already have an account" : "First time? Set up the administrator"}
-        </button>
+        </button>}
       </form>
     </div>
   );

@@ -3,7 +3,7 @@ from collections import OrderedDict
 from pathlib import Path
 
 _store: OrderedDict = OrderedDict()
-_MAX = 4  # shortcut: a few entries in one process; a shared cache would be needed with several workers
+_MAX = 3  # each entry for a big dataset can hold several hundred MB, and a small host has about 2 GB  # shortcut: a few entries in one process; a shared cache would be needed with several workers
 
 
 def cached(key: tuple, paths: list[Path], fn):

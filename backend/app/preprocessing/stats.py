@@ -1,3 +1,5 @@
+import json
+
 import pandas as pd
 
 from app.cache import cached
@@ -10,7 +12,20 @@ _MAX_POINTS = 120
 
 def traffic_stats(dataset_id: int) -> dict:
     d = processed_dir(dataset_id)
-    return cached(("stats", str(d)), [d / "train.csv.gz", d / "test.csv.gz"], lambda: _compute(d))
+    return cached(("stats", str(d)), [d / "train.csv.gz", d / "test.csv.gz"], lambda: _saved_or_compute(d))
+
+
+def _saved_or_compute(d) -> dict:
+    """Computing takes tens of seconds on millions of flows, so the result is kept beside the data (and travels in a bundle).
+    It is trusted only while the two files it was computed from have the same sizes."""
+    saved, sizes = d / "stats.json", [(d / n).stat().st_size for n in ("train.csv.gz", "test.csv.gz")]
+    if saved.is_file():
+        j = json.loads(saved.read_text(encoding="utf-8"))
+        if j.get("sizes") == sizes:
+            return j["stats"]
+    out = _compute(d)
+    saved.write_text(json.dumps({"sizes": sizes, "stats": out}), encoding="utf-8")
+    return out
 
 
 def _compute(d) -> dict:

@@ -26,9 +26,14 @@ One container serves the API and the dashboard. It needs PostgreSQL, a disk for 
 - Rate limits and sign-in lockouts are kept in memory, so run one instance, not several.
 - Back up the database and `/data`; both hold results that took hours to produce.
 
+## What has been tested
+
+The container was built and run on a developer PC as a brand-new server: an empty PostgreSQL 16, a `postgres://` style database URL (as hosts provide), the administrator created from environment variables, the data imported from the bundle, then every read endpoint called while signed in. Also checked: the open setup page is switched off and its link hidden, `/docs` is off, the security headers are present, and a restart keeps the data and does not create a second administrator. It uses about 0.9 GB of memory with both datasets loaded.
+
 ## Honest limits
 
-- The container has not been built or run here (Docker was not available on this machine). The Dockerfile and `render.yaml` are written to Render's documented format but untested. Expect to fix small things on the first deploy, and check the build log.
-- The server runs Python 3.12; development and all tests ran on Python 3.14.
+- It has not run on Render itself. `render.yaml` follows Render's documented format but its plan names may have changed; check them in the dashboard.
+- The server runs Python 3.12; development ran on Python 3.14. The container's tests ran against 3.12 only through the endpoint checks above, not the full test suite.
 - Uploading new datasets of 500 MB through a hosted service may hit the host's request or time limits.
 - All signed-in users can see all datasets.
+- The AI analyst was not enabled in the container test (no key was given to it).

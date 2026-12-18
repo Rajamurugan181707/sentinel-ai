@@ -37,7 +37,7 @@ The AI analyst needs `SENTINEL_ANTHROPIC_API_KEY` (Claude) or `SENTINEL_GEMINI_A
 ## Check it
 
 ```powershell
-cd backend; ..\.venv\Scripts\python -m pytest         # 96 tests
+cd backend; ..\.venv\Scripts\python -m pytest         # 98 tests
 cd ..\frontend; npm run build                         # type check and build
 .venv\Scripts\python scripts\smoke.py                 # against a running backend
 ```
@@ -66,4 +66,4 @@ MIT, see [LICENSE](LICENSE). The datasets have their own terms; see the Universi
 
 ## Putting it online
 
-See [docs/DEPLOY.md](docs/DEPLOY.md): one container, a host blueprint, a data bundle for the results, and what it costs. It has not been built or run on a host yet.
+See [docs/DEPLOY.md](docs/DEPLOY.md): one container, a host blueprint, a data bundle for the results, and what it costs. The container was built and tested locally as a fresh server; it has not run on a host yet.

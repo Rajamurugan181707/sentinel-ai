@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.api import analyst, auth, classification, datasets, detection, forecasting, intelligence
 from app.analyst.agent import analyst_configured
 from app.config import settings
-from app.database.models import Dataset, ModelRecord
+from app.database.models import Dataset, ModelRecord, User
 from app.database.session import get_db
 
 router = APIRouter(prefix="/api/v1")
@@ -54,4 +54,8 @@ def status(db: Session = Depends(get_db)) -> dict:
     for m in modules:
         if m["key"] == "analyst" and analyst_configured():
             m["status"] = "ready"
-    return {"name": settings.app_name, "version": settings.version, "modules": modules, "counts": counts}
+    try:  # the sign-in page shows its first-time setup link only while that setup can still work
+        setup_open = settings.bootstrap_enabled and not db.scalar(select(func.count()).select_from(User))
+    except SQLAlchemyError:
+        setup_open = False
+    return {"name": settings.app_name, "version": settings.version, "modules": modules, "counts": counts, "setup_open": bool(setup_open)}

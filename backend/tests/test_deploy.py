@@ -144,3 +144,35 @@ def test_a_dataset_without_its_original_upload_cannot_be_reprocessed(client, db,
     r = client.post(f"/api/v1/datasets/{did}/preprocess", headers=h)
     assert r.status_code == 409 and "original upload" in r.json()["detail"]
     assert client.get(f"/api/v1/datasets/{did}", headers=h).json()["status"] == "ready"  # still usable
+
+
+def test_traffic_statistics_are_saved_and_reused_until_the_data_changes(client, tmp_path, monkeypatch):
+    from app import cache
+    from app.preprocessing import stats
+
+    h, did = _ready_dataset(client, tmp_path)
+    runs = []
+    real = stats._compute
+    monkeypatch.setattr(stats, "_compute", lambda d: runs.append(1) or real(d))
+    first = client.get(f"/api/v1/datasets/{did}/stats", headers=h).json()
+    cache._store.clear()  # as after a restart: only the saved file remains
+    assert client.get(f"/api/v1/datasets/{did}/stats", headers=h).json() == first and len(runs) == 1
+    from app.preprocessing.pipeline import processed_dir
+
+    with open(processed_dir(did) / "test.csv.gz", "ab") as f:  # the data changed, so the saved figures are stale
+        f.write(b"\x00")
+    cache._store.clear()
+    try:
+        client.get(f"/api/v1/datasets/{did}/stats", headers=h)
+    except Exception:
+        pass  # the appended byte makes the file unreadable; what matters is that it tried to recompute
+    assert len(runs) == 2
+
+
+def test_status_says_whether_first_time_setup_is_open(client, monkeypatch):
+    assert client.get("/api/v1/status").json()["setup_open"] is True
+    monkeypatch.setattr(settings, "bootstrap_enabled", False)
+    assert client.get("/api/v1/status").json()["setup_open"] is False
+    monkeypatch.setattr(settings, "bootstrap_enabled", True)
+    client.post("/api/v1/auth/bootstrap", json={"email": "a@example.com", "password": PW})
+    assert client.get("/api/v1/status").json()["setup_open"] is False  # closes by itself once an admin exists
