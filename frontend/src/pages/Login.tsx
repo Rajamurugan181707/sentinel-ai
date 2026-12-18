@@ -26,7 +26,7 @@ export default function Login() {
       setBusy(false);
     }
   }
-  const input = "h-10 w-full rounded-lg border border-line bg-bg px-3 text-sm";
+  const input = "field w-full";
   return (
     <div className="grid h-full place-items-center p-6">
       <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-line bg-surface p-6">
@@ -35,13 +35,13 @@ export default function Login() {
           <h1 className="text-lg font-medium tracking-tight">SENTINEL AI</h1>
         </div>
         <p className="pb-4 text-sm text-ink-2">{setup ? "Create the first administrator account." : "Sign in to continue."}</p>
-        <label className="text-xs text-ink-3" htmlFor="email">Email</label>
+        <label className="text-[13px] text-ink-2" htmlFor="email">Email</label>
         <input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={`${input} mb-3`} />
-        <label className="text-xs text-ink-3" htmlFor="pw">Password{setup && " (at least 12 characters)"}</label>
+        <label className="text-[13px] text-ink-2" htmlFor="pw">Password{setup && " (at least 12 characters)"}</label>
         <input id="pw" type="password" autoComplete={setup ? "new-password" : "current-password"} required minLength={setup ? 12 : 1} value={password} onChange={(e) => setPassword(e.target.value)} className={`${input} mb-4`} />
         {error && <p role="alert" className="mb-3 text-sm text-danger">{error}</p>}
-        <button disabled={busy} className="h-10 w-full rounded-lg bg-ink text-sm font-medium text-bg transition-opacity disabled:opacity-60">{setup ? "Create account" : "Sign in"}</button>
-        {(canSetUp || setup) && <button type="button" onClick={() => { setSetup(!setup); setError(null); }} className="mt-4 text-xs text-ink-2 underline underline-offset-4">
+        <button disabled={busy} className="btn btn-primary w-full">{setup ? "Create account" : "Sign in"}</button>
+        {(canSetUp || setup) && <button type="button" onClick={() => { setSetup(!setup); setError(null); }} className="mt-4 min-h-8 text-[13px] text-ink-2 underline underline-offset-4">
           {setup ? "I already have an account" : "First time? Set up the administrator"}
         </button>}
       </form>

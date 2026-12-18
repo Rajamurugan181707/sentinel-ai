@@ -5,7 +5,7 @@ import { useGet } from "../lib/useGet";
 import { int, when } from "../lib/format";
 import { Card, Level, Page, Table } from "../components/ui";
 
-const btn = "h-9 rounded-lg border border-line px-3 text-sm text-ink transition-colors hover:border-accent disabled:opacity-50";
+const btn = "btn";
 
 export default function Datasets() {
   const { user, datasets, dataset, select, reloadDatasets } = useSession();
@@ -45,8 +45,8 @@ function Upload({ onDone }: { onDone: (id: number) => void }) {
   return (
     <Card title="Upload" note="CSV only, up to 512 MB. Files are stored as data and never executed.">
       <form onSubmit={go} className="flex flex-wrap items-end gap-3">
-        <div><label htmlFor="n" className="block text-xs text-ink-3">Name</label><input id="n" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className="h-9 w-64 rounded-lg border border-line bg-bg px-3 text-sm" /></div>
-        <div><label htmlFor="f" className="block text-xs text-ink-3">CSV file</label><input id="f" type="file" accept=".csv" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="h-9 text-sm text-ink-2 file:mr-3 file:h-9 file:rounded-lg file:border file:border-line file:bg-raised file:px-3 file:text-ink" /></div>
+        <div><label htmlFor="n" className="block text-xs text-ink-3">Name</label><input id="n" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className="field w-64" /></div>
+        <div><label htmlFor="f" className="block text-xs text-ink-3">CSV file</label><input id="f" type="file" accept=".csv" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-sm text-ink-2 file:btn file:mr-3" /></div>
         <button disabled={busy || !file} className={btn}>{busy ? "Uploading…" : "Upload"}</button>
         {err && <p role="alert" className="w-full text-sm text-danger">{err}</p>}
       </form>
@@ -69,20 +69,20 @@ function Detail({ d, canWrite, reload }: { d: Dataset; canWrite: boolean; reload
         <div className="mb-6 grid gap-4 text-sm lg:grid-cols-2">
           <div>
             <p className="text-ink-2">Rows read {int(s.rows_read)} → kept {int(s.rows_final)}</p>
-            <p className="text-ink-3">Dropped: {int(s.dropped_missing_or_infinite)} missing or infinite · {int(s.dropped_negative_counts)} negative counts · {int(s.dropped_duplicates)} duplicates</p>
+            <p className="text-ink-3">Dropped: {int(s.dropped_missing_or_infinite)} missing or infinite, {int(s.dropped_negative_counts)} negative counts, {int(s.dropped_duplicates)} duplicates</p>
             <p className="mt-2 text-ink-2">Split by {s.split_basis === "timestamp" ? "time" : "file order (no timestamps)"}: training {int(s.train.rows)} flows, test {int(s.test.rows)} flows</p>
             {s.test.time_range && <p className="text-ink-3">Test period {when(s.test.time_range[0])} to {when(s.test.time_range[1])}</p>}
             {s.labels_only_in_test.length > 0 && <p className="text-ink-3">Only in the test period: {s.labels_only_in_test.join(", ")}</p>}
           </div>
           <div className="grid grid-cols-2 gap-4 text-xs text-ink-2">
             {([["Training labels", s.train.labels], ["Test labels", s.test.labels]] as const).map(([t, o]) => (
-              <div key={t}><p className="mb-1 text-ink-3">{t}</p>{Object.entries(o).map(([k, v]) => <p key={k} className="flex justify-between gap-2"><span>{k}</span><span className="font-mono tabular-nums">{int(v)}</span></p>)}</div>
+              <div key={t}><p className="mb-1 text-[13px] text-ink-3">{t}</p>{Object.entries(o).map(([k, v]) => <p key={k} className="flex justify-between gap-2"><span>{k}</span><span className="font-mono tabular-nums">{int(v)}</span></p>)}</div>
             ))}
           </div>
         </div>
       )}
       {d.status === "ready" && (
-        <div className="space-y-3">
+        <div>
           {([["Anomaly detector", "detector/train", "detector"], ["Threat classifier", "classifier/train", "classifier"], ["Forecast", "forecast/run", "forecast"]] as const).map(([label, post, get]) => (
             <JobRow key={get} label={label} id={d.id} post={post} get={get} canWrite={canWrite} />
           ))}
@@ -100,7 +100,7 @@ function JobRow({ label, id, post, get, canWrite }: { label: string; id: number;
   const start = () => api(`/datasets/${id}/${post}`, { method: "POST" }).then(() => { setErr(null); reload(); }).catch((e: Error) => setErr(e.message));
   const status = data ? (data.status === "ready" ? "ready" : data.status === "failed" ? "failed" : "training") : error?.status === 404 ? "not trained" : "…";
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line bg-bg px-4 py-3 text-sm">
+    <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-t border-line py-2 text-sm first:border-t-0">
       <span className="w-40 font-medium">{label}</span>
       <Level v={status} />
       {data?.error && <span className="text-danger">{data.error}</span>}
@@ -121,11 +121,11 @@ function Mapping({ id, reload }: { id: number; reload: () => void }) {
     api(`/datasets/${id}/mapping`, { method: "POST", json: { mapping } }).then(reload).catch((e: Error) => setErr(e.message));
   };
   return (
-    <div className="mb-5 rounded-lg border border-line bg-bg p-4 text-sm">
+    <div className="mb-5 border-l-2 border-warn pl-4 text-sm">
       <p className="mb-3 text-warn">These required columns were not recognised. Choose the matching column from your file.</p>
       {data.missing_required.map((c) => (
         <div key={c} className="mb-2 flex items-center gap-3"><label htmlFor={c} className="w-28 font-mono text-xs text-ink-2">{c}</label>
-          <select id={c} value={pick[c] ?? ""} onChange={(e) => setPick({ ...pick, [c]: e.target.value })} className="h-9 rounded-lg border border-line bg-surface px-2"><option value="">Choose a column</option>{data.columns.map((x) => <option key={x}>{x}</option>)}</select></div>
+          <select id={c} value={pick[c] ?? ""} onChange={(e) => setPick({ ...pick, [c]: e.target.value })} className="field"><option value="">Choose a column</option>{data.columns.map((x) => <option key={x}>{x}</option>)}</select></div>
       ))}
       {err && <p role="alert" className="text-danger">{err}</p>}
       <button className={`${btn} mt-2`} onClick={save}>Save mapping</button>

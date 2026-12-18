@@ -34,12 +34,12 @@ function Classifier({ job }: { job: Job }) {
         <Stat label="Attack recall" value={pct(ab.recall)} sub={`False-positive rate ${pct(ab.false_positive_rate, 2)}`} />
         <Stat label="ROC-AUC, attack vs benign" value={num(ab.roc_auc, 3)} sub={t.unseen_in_training.length ? `Never seen in training: ${t.unseen_in_training.join(", ")}` : "Every category was seen in training"} />
       </Grid>
-      <Card title="Per category" note="validation: later 20% of each category in the training period · test: later days">
+      <Card title="Per category" note="validation: later 20% of each category in the training period, test: later days">
         <Table head={["Category", "Test flows", "Test precision", "Test recall", "Test F1", "Validation recall"]} align={["l", "r", "r", "r", "r", "r"]}
           rows={classes.filter((c) => t.per_class[c].support > 0 || v.per_class[c]?.support > 0).map((c) => [c, int(t.per_class[c].support), t.per_class[c].support ? pct(t.per_class[c].precision) : "—", t.per_class[c].support ? pct(t.per_class[c].recall) : "—", t.per_class[c].support ? num(t.per_class[c].f1, 3) : "—", v.per_class[c]?.support ? pct(v.per_class[c].recall) : "—"])} />
       </Card>
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Confusion matrix, later period" note="rows: true category · columns: predicted · shade: share of the row">
+        <Card title="Confusion matrix, later period" note="rows: true category, columns: predicted, shade: share of the row">
           <div className="overflow-x-auto">
             <table className="text-xs">
               <thead><tr><th className="p-1" />{classes.map((c) => <th key={c} className="p-1 font-normal text-ink-3">{c}</th>)}</tr></thead>
@@ -60,7 +60,7 @@ function Classifier({ job }: { job: Job }) {
         </Card>
       </div>
       <Card title="Where each true label was predicted" note="shows how attacks outside the training categories are named">
-        <Table head={["True label", "Predicted as"]} rows={Object.entries(t.predicted_as as Record<string, Record<string, number>>).map(([k, o]) => [k, Object.entries(o).map(([p, n]) => `${p} ${int(n)}`).join(" · ")])} />
+        <Table head={["True label", "Predicted as"]} rows={Object.entries(t.predicted_as as Record<string, Record<string, number>>).map(([k, o]) => [k, Object.entries(o).map(([p, n]) => `${p} ${int(n)}`).join(", ")])} />
       </Card>
     </>
   );

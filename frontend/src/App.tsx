@@ -2,24 +2,26 @@ import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
+import { pages } from "./lib/pages";
 import { SessionProvider, useSession } from "./lib/session";
+import { PageSkeleton } from "./components/ui";
 
-// One chunk per page, so the charts library loads only when a chart page is opened.
-const Overview = lazy(() => import("./pages/Overview"));
-const Traffic = lazy(() => import("./pages/Traffic"));
-const Anomalies = lazy(() => import("./pages/Anomalies"));
-const Threats = lazy(() => import("./pages/Threats"));
-const Forecast = lazy(() => import("./pages/Forecast"));
-const Analyst = lazy(() => import("./pages/Analyst"));
-const Datasets = lazy(() => import("./pages/Datasets"));
-const Models = lazy(() => import("./pages/Models"));
+// One chunk per page; the loaders live in lib/pages.ts so navigation can preload them.
+const Overview = lazy(pages["/"]);
+const Traffic = lazy(pages["/traffic"]);
+const Anomalies = lazy(pages["/anomalies"]);
+const Threats = lazy(pages["/threats"]);
+const Forecast = lazy(pages["/forecast"]);
+const Analyst = lazy(pages["/analyst"]);
+const Datasets = lazy(pages["/datasets"]);
+const Models = lazy(pages["/models"]);
 
 function Gate() {
   const { user, ready } = useSession();
   if (!ready) return <p className="p-8 text-sm text-ink-3" role="status">Loading…</p>;
   if (!user) return <Login />;
   return (
-    <Suspense fallback={<p className="p-8 text-sm text-ink-3" role="status">Loading…</p>}>
+    <Suspense fallback={<div className="p-8"><PageSkeleton /></div>}>
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Overview />} />

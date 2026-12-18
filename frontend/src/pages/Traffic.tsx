@@ -23,7 +23,7 @@ function Body({ id }: { id: number }) {
         <Stat label="Median flow duration" value={hms(s.duration_us.median)} sub={`95th percentile ${hms(s.duration_us.p95)}`} />
       </Grid>
       {tl.length > 0 && (
-        <Card title="Flows over time" note="grey: not labelled attack · accent: labelled attack">
+        <Card title="Flows over time" note="grey: not labelled attack, accent: labelled attack">
           <ResponsiveContainer width="100%" height={260}>
             <AreaChart data={tl}><CartesianGrid stroke={C.grid} vertical={false} /><XAxis dataKey="t" {...axis} tickFormatter={when} minTickGap={60} /><YAxis {...axis} width={56} tickFormatter={(v: number) => int(v)} />
               <Tooltip {...tip} labelFormatter={(l) => when(String(l))} formatter={(v) => int(Number(v))} />

@@ -67,8 +67,8 @@ function Chat({ id }: { id: number }) {
       </div>
       <form onSubmit={submit} className="mt-4 flex gap-2">
         <label htmlFor="q" className="sr-only">Question</label>
-        <input id="q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={1000} placeholder="Ask about this dataset" className="h-10 flex-1 rounded-lg border border-line bg-bg px-3 text-sm" />
-        <button disabled={busy || !q.trim()} className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-sm font-medium text-bg disabled:opacity-50"><Send size={14} strokeWidth={1.5} aria-hidden />Ask</button>
+        <input id="q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={1000} placeholder="Ask about this dataset" className="field flex-1" />
+        <button disabled={busy || !q.trim()} className="btn btn-primary"><Send size={14} strokeWidth={1.5} aria-hidden />Ask</button>
       </form>
     </Card>
   );

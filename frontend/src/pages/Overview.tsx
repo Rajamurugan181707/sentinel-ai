@@ -1,25 +1,25 @@
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CircleCheck, CircleX } from "lucide-react";
 import { type Status, type Summ, type IEvent } from "../lib/api";
 import { useGet } from "../lib/useGet";
 import { int, pct, when } from "../lib/format";
-import { axis, C, Card, Grid, Level, NeedDataset, Page, Stat, Table, tip, Why } from "../components/ui";
+import { axis, C, Card, Composition, Grid, Level, NeedDataset, Page, Skeleton, Stat, Table, tip, Why } from "../components/ui";
 import { useSession } from "../lib/session";
-
-const sevColor: Record<string, string> = { low: C.neutral, medium: C.warn, high: C.danger, critical: C.danger };
 
 export default function Overview() {
   const { dataset } = useSession();
   const status = useGet<Status>("/status");
+  const up = !!status.data;
   return (
     <Page title="Security overview" sub="Every figure comes from the backend. A dash means it has not been measured yet."
-      right={<span className="inline-flex items-center gap-1.5 text-xs text-ink-2" role="status"><span className={`size-1.5 rounded-full ${status.data ? "bg-ok" : "bg-warn"}`} aria-hidden />{status.data ? `Backend v${status.data.version} connected` : "Backend unreachable"}</span>}>
+      right={<span className={`inline-flex items-center gap-1.5 text-sm ${up ? "text-ink-2" : "text-warn"}`} role="status">{up ? <CircleCheck size={16} strokeWidth={1.75} className="text-ok" aria-hidden /> : <CircleX size={16} strokeWidth={1.75} aria-hidden />}{up ? `Backend v${status.data!.version} connected` : status.loading ? "Connecting" : "Backend unreachable"}</span>}>
+      <NeedDataset>{(id) => <ForDataset id={id} />}</NeedDataset>
       <Grid>
         <Stat label="Flows analysed" value={int(status.data?.counts.flows)} sub="All datasets, after cleaning" />
         <Stat label="Datasets" value={int(status.data?.counts.datasets)} />
         <Stat label="Models trained" value={int(status.data?.counts.models)} sub="Detector, classifier, forecast" />
-        <Stat label="Selected dataset" value={<span className="text-xl">{dataset?.name ?? "—"}</span>} sub={dataset ? `${int(dataset.rows)} flows` : "None yet"} />
+        <Stat label="Selected dataset" value={<span className="text-xl leading-tight">{dataset?.name ?? "–"}</span>} sub={dataset ? `${int(dataset.rows)} flows` : "None yet"} />
       </Grid>
-      <NeedDataset>{(id) => <ForDataset id={id} />}</NeedDataset>
       <Card title="Module readiness">
         <Table head={["Module", "Status"]} rows={(status.data?.modules ?? []).map((m) => [m.label, <Level key={m.key} v={m.status === "ready" ? "ready" : m.status.replace("_", " ")} />])} />
       </Card>
@@ -31,34 +31,36 @@ function ForDataset({ id }: { id: number }) {
   const s = useGet<Summ>(`/datasets/${id}/intelligence/summary`);
   const ev = useGet<IEvent[]>(`/datasets/${id}/intelligence/events?min_severity=high&limit=8`);
   if (s.error) return <Card title="Threat summary"><p className="text-sm text-ink-2">{s.error.message}. Train the detector or the classifier on the Dataset management page.</p></Card>;
-  const sev = Object.entries(s.data?.by_severity ?? {}).map(([k, v]) => ({ name: k, flows: v }));
-  const cat = Object.entries(s.data?.by_category ?? {}).map(([k, v]) => ({ name: k, flows: v }));
-  const f = s.data?.forecast;
+  if (!s.data) return <><Skeleton className="h-[188px]" /><Grid>{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[112px]" />)}</Grid></>;
+  const d = s.data;
+  const sev = d.by_severity;
+  const cat = Object.entries(d.by_category ?? {}).map(([k, v]) => ({ name: k, flows: v }));
+  const f = d.forecast;
   return (
     <>
+      <Card title="Held-out period by severity" note={`${int(d.flows)} flows the models did not train on`}>
+        <Composition parts={[
+          { label: "Low", value: sev.low ?? 0, color: C.neutral }, { label: "Medium", value: sev.medium ?? 0, color: C.warn },
+          { label: "High", value: sev.high ?? 0, color: C.danger }, { label: "Critical", value: sev.critical ?? 0, color: C.critical },
+        ]} />
+        <p className="mt-4 max-w-3xl text-[13px] text-ink-3">Critical needs the classifier and the anomaly detector to agree. High needs a confident classifier, or the detector and a classifier that leans attack.</p>
+      </Card>
       <Grid>
-        <Stat label="High severity flows" value={int(s.data?.by_severity.high)} sub={s.data ? `${pct((s.data.by_severity.high ?? 0) / s.data.flows)} of the held-out period` : undefined} />
-        <Stat label="Critical flows" value={int(s.data?.by_severity.critical)} sub="Classifier and detector both firm" />
-        <Stat label="Detector-only flags" value={int(s.data?.detector_only)} sub="Unusual, not a known attack" />
-        <Stat label="Forecast level" value={f ? <Level v={f.next.level} /> : "—"} sub={f ? `${pct(f.next.rate)} suspicious, ${when(f.next.for)}` : "Needs timestamps"} />
+        <Stat label="Detector-only flags" value={int(d.detector_only)} sub="Unusual, not a known attack" />
+        <Stat label="Critical flows" value={int(sev.critical)} sub="Classifier and detector both firm" />
+        <Stat label="Forecast level" value={f ? <Level v={f.next.level} /> : "–"} sub={f ? `${pct(f.next.rate)} suspicious at ${when(f.next.for)}` : "Needs timestamps"} />
+        <Stat label="Current level" value={f ? <Level v={f.current.level} /> : "–"} sub={f ? `${pct(f.current.rate)} in the last window${f.current.emerging ? ", rising" : ""}` : "Needs timestamps"} />
       </Grid>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Flows by severity" note="held-out period">
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={sev}><CartesianGrid stroke={C.grid} vertical={false} /><XAxis dataKey="name" {...axis} /><YAxis {...axis} width={56} tickFormatter={(v: number) => int(v)} />
-              <Tooltip {...tip} formatter={(v) => int(Number(v))} /><Bar dataKey="flows" radius={[4, 4, 0, 0]}>{sev.map((d) => <Cell key={d.name} fill={sevColor[d.name]} />)}</Bar></BarChart>
-          </ResponsiveContainer>
-        </Card>
-        <Card title="Threat categories" note="medium severity and above">
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={cat} layout="vertical"><CartesianGrid stroke={C.grid} horizontal={false} /><XAxis type="number" {...axis} tickFormatter={(v: number) => int(v)} /><YAxis type="category" dataKey="name" {...axis} width={90} />
-              <Tooltip {...tip} formatter={(v) => int(Number(v))} /><Bar dataKey="flows" fill={C.accent} radius={[0, 4, 4, 0]} /></BarChart>
-          </ResponsiveContainer>
-        </Card>
-      </div>
+      <Card title="Threat categories" note="medium severity and above">
+        <ResponsiveContainer width="100%" height={Math.max(140, cat.length * 44 + 40)}>
+          <BarChart data={cat} layout="vertical" margin={{ left: 8 }}><CartesianGrid stroke={C.grid} horizontal={false} /><XAxis type="number" {...axis} tickFormatter={(v: number) => int(v)} /><YAxis type="category" dataKey="name" {...axis} width={96} />
+            <Tooltip {...tip} cursor={{ fill: "rgba(255,255,255,0.04)" }} formatter={(v) => int(Number(v))} /><Bar dataKey="flows" fill={C.accent} radius={[0, 4, 4, 0]} barSize={18} /></BarChart>
+        </ResponsiveContainer>
+      </Card>
       <Card title="Recent security events" note="most severe first">
         {ev.data?.length === 0 && <p className="text-sm text-ink-2">No high or critical events.</p>}
-        <Table head={["Time", "Severity", "Category", "Dataset label", "Drivers"]} rows={(ev.data ?? []).map((e) => [e.timestamp ? when(e.timestamp) : `row ${int(e.row)}`, <Level key="s" v={e.severity} />, e.category ?? "—", e.dataset_label, <Why key="w" f={e.drivers} />])} />
+        {!ev.data && !ev.error && <Skeleton className="h-40" />}
+        <Table head={["Time", "Severity", "Category", "Dataset label", "Drivers"]} rows={(ev.data ?? []).map((e) => [e.timestamp ? when(e.timestamp) : `row ${int(e.row)}`, <Level key="s" v={e.severity} />, e.category ?? "–", e.dataset_label, <Why key="w" f={e.drivers} />])} />
       </Card>
     </>
   );
