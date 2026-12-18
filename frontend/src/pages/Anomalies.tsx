@@ -28,10 +28,10 @@ function Body({ id }: { id: number }) {
       </Grid>
       <Card title="Anomaly score distribution" note={`alert threshold ${num(m.threshold, 3)}`}>
         <ResponsiveContainer width="100%" height={260}>
-          <AreaChart data={data}><CartesianGrid stroke={C.grid} vertical={false} /><XAxis dataKey="x" type="number" domain={["dataMin", "dataMax"]} {...axis} tickFormatter={(v: number) => num(v, 2)} /><YAxis {...axis} width={56} scale="sqrt" tickFormatter={(v: number) => int(v)} />
+          <AreaChart data={data}><defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={C.neutral} stopOpacity={0.5} /><stop offset="100%" stopColor={C.neutral} stopOpacity={0.04} /></linearGradient><linearGradient id="gk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={C.accent} stopOpacity={0.7} /><stop offset="100%" stopColor={C.accent} stopOpacity={0.06} /></linearGradient></defs><CartesianGrid stroke={C.grid} vertical={false} /><XAxis dataKey="x" type="number" domain={["dataMin", "dataMax"]} {...axis} tickFormatter={(v: number) => num(v, 2)} /><YAxis {...axis} width={56} scale="sqrt" tickFormatter={(v: number) => int(v)} />
             <Tooltip {...tip} labelFormatter={(l) => `score ${num(Number(l), 3)}`} formatter={(v) => int(Number(v))} />
-            <Area type="stepAfter" dataKey="benign" stroke={C.neutral} fill={C.neutral} fillOpacity={0.3} name="Benign" />
-            <Area type="stepAfter" dataKey="attack" stroke={C.accent} fill={C.accent} fillOpacity={0.4} name="Attack-labelled" />
+            <Area type="stepAfter" dataKey="benign" stroke={C.neutral} fill="url(#gb)" name="Benign" />
+            <Area type="stepAfter" dataKey="attack" stroke={C.accent} fill="url(#gk)" name="Attack-labelled" />
             <ReferenceLine x={m.threshold} stroke={C.warn} strokeDasharray="4 3" label={{ value: "threshold", fill: C.warn, fontSize: 11, position: "insideTopRight" }} /></AreaChart>
         </ResponsiveContainer>
       </Card>

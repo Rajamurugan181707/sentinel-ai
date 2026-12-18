@@ -2,7 +2,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import type { Job } from "../lib/api";
 import { useGet } from "../lib/useGet";
 import { int, num, pct } from "../lib/format";
-import { axis, C, Card, Empty, Grid, Loading, NeedDataset, Page, Stat, Table, tip } from "../components/ui";
+import { axis, C, Card, Empty, GaugeTile, Grid, Loading, NeedDataset, Page, Table, tip, toneFor } from "../components/ui";
 
 export default function Models() {
   return <Page title="Model performance" sub="Measured on data the models did not train on. Nothing here is estimated or typed in."><NeedDataset>{(id) => <Body id={id} />}</NeedDataset></Page>;
@@ -29,10 +29,10 @@ function Classifier({ job }: { job: Job }) {
     <>
       <h2 className="text-lg font-medium">Threat classifier</h2>
       <Grid>
-        <Stat label="Accuracy, later period" value={pct(t.accuracy)} sub={`${int(t.rows)} flows it never trained on`} />
-        <Stat label="Macro F1, later period" value={num(t.macro_f1, 3)} sub="Average over categories present" />
-        <Stat label="Attack recall" value={pct(ab.recall)} sub={`False-positive rate ${pct(ab.false_positive_rate, 2)}`} />
-        <Stat label="ROC-AUC, attack vs benign" value={num(ab.roc_auc, 3)} sub={t.unseen_in_training.length ? `Never seen in training: ${t.unseen_in_training.join(", ")}` : "Every category was seen in training"} />
+        <GaugeTile label="Accuracy, later period" value={t.accuracy} tone={toneFor(t.accuracy)} sub={`${int(t.rows)} flows it never trained on`} />
+        <GaugeTile label="Macro F1, later period" value={t.macro_f1} tone={toneFor(t.macro_f1)} sub="Average over categories present" />
+        <GaugeTile label="Attack recall" value={ab.recall} tone={toneFor(ab.recall)} sub={`False-positive rate ${pct(ab.false_positive_rate, 2)}`} />
+        <GaugeTile label="ROC-AUC, attack vs benign" value={ab.roc_auc} tone={toneFor(ab.roc_auc)} sub={t.unseen_in_training.length ? `Never seen in training: ${t.unseen_in_training.join(", ")}` : "Every category was seen in training"} />
       </Grid>
       <Card title="Per category" note="validation: later 20% of each category in the training period, test: later days">
         <Table head={["Category", "Test flows", "Test precision", "Test recall", "Test F1", "Validation recall"]} align={["l", "r", "r", "r", "r", "r"]}
@@ -73,10 +73,10 @@ function Detector({ job }: { job: Job }) {
     <>
       <h2 className="pt-4 text-lg font-medium">Anomaly detector</h2>
       <Grid>
-        <Stat label="ROC-AUC" value={num(m.roc_auc, 3)} sub="0.5 is random" />
-        <Stat label="Recall" value={pct(m.recall)} />
-        <Stat label="Precision" value={pct(m.precision)} />
-        <Stat label="False-positive rate" value={pct(m.false_positive_rate, 2)} sub={`Target ${pct(job.params?.target_fpr, 0)}`} />
+        <GaugeTile label="ROC-AUC" value={m.roc_auc} tone={toneFor(m.roc_auc)} sub="0.5 is random" />
+        <GaugeTile label="Recall" value={m.recall} tone={toneFor(m.recall)} sub="Share of attacks flagged" />
+        <GaugeTile label="Precision" value={m.precision} tone={toneFor(m.precision)} sub="Share of flags that were attacks" />
+        <GaugeTile label="False-positive rate" value={m.false_positive_rate} tone={toneFor(m.false_positive_rate, true)} sub={`Target ${pct(job.params?.target_fpr, 0)}`} />
       </Grid>
       <Card title="Confusion matrix" note="at the alert threshold chosen on held-out benign flows">
         <Table head={["", "Flagged", "Not flagged"]} align={["l", "r", "r"]} rows={[["Attack-labelled", int(cm.tp), int(cm.fn)], ["Benign", int(cm.fp), int(cm.tn)]]} />

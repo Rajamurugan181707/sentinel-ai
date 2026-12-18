@@ -53,8 +53,8 @@ function ForDataset({ id }: { id: number }) {
       </Grid>
       <Card title="Threat categories" note="medium severity and above">
         <ResponsiveContainer width="100%" height={Math.max(140, cat.length * 44 + 40)}>
-          <BarChart data={cat} layout="vertical" margin={{ left: 8 }}><CartesianGrid stroke={C.grid} horizontal={false} /><XAxis type="number" {...axis} tickFormatter={(v: number) => int(v)} /><YAxis type="category" dataKey="name" {...axis} width={96} />
-            <Tooltip {...tip} cursor={{ fill: "rgba(255,255,255,0.04)" }} formatter={(v) => int(Number(v))} /><Bar dataKey="flows" fill={C.accent} radius={[0, 4, 4, 0]} barSize={18} /></BarChart>
+          <BarChart data={cat} layout="vertical" margin={{ left: 8 }}><defs><linearGradient id="gc" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor={C.accent} stopOpacity={0.35} /><stop offset="100%" stopColor={C.accent} stopOpacity={1} /></linearGradient></defs><CartesianGrid stroke={C.grid} horizontal={false} /><XAxis type="number" {...axis} tickFormatter={(v: number) => int(v)} /><YAxis type="category" dataKey="name" {...axis} width={96} />
+            <Tooltip {...tip} cursor={{ fill: "rgba(255,255,255,0.04)" }} formatter={(v) => int(Number(v))} /><Bar dataKey="flows" fill="url(#gc)" radius={[0, 6, 6, 0]} barSize={18} /></BarChart>
         </ResponsiveContainer>
       </Card>
       <Card title="Recent security events" note="most severe first">

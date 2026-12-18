@@ -25,10 +25,10 @@ function Body({ id }: { id: number }) {
       {tl.length > 0 && (
         <Card title="Flows over time" note="grey: not labelled attack, accent: labelled attack">
           <ResponsiveContainer width="100%" height={260}>
-            <AreaChart data={tl}><CartesianGrid stroke={C.grid} vertical={false} /><XAxis dataKey="t" {...axis} tickFormatter={when} minTickGap={60} /><YAxis {...axis} width={56} tickFormatter={(v: number) => int(v)} />
+            <AreaChart data={tl}><defs><linearGradient id="gn" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={C.neutral} stopOpacity={0.55} /><stop offset="100%" stopColor={C.neutral} stopOpacity={0.05} /></linearGradient><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={C.accent} stopOpacity={0.75} /><stop offset="100%" stopColor={C.accent} stopOpacity={0.08} /></linearGradient></defs><CartesianGrid stroke={C.grid} vertical={false} /><XAxis dataKey="t" {...axis} tickFormatter={when} minTickGap={60} /><YAxis {...axis} width={56} tickFormatter={(v: number) => int(v)} />
               <Tooltip {...tip} labelFormatter={(l) => when(String(l))} formatter={(v) => int(Number(v))} />
-              <Area dataKey="normal" stackId="a" stroke={C.neutral} fill={C.neutral} fillOpacity={0.35} name="Other" />
-              <Area dataKey="labelled" stackId="a" stroke={C.accent} fill={C.accent} fillOpacity={0.5} name="Attack-labelled" /></AreaChart>
+              <Area dataKey="normal" stackId="a" stroke={C.neutral} fill="url(#gn)" name="Other" />
+              <Area dataKey="labelled" stackId="a" stroke={C.accent} fill="url(#ga)" name="Attack-labelled" /></AreaChart>
           </ResponsiveContainer>
         </Card>
       )}

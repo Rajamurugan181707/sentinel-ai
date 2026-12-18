@@ -28,8 +28,12 @@ export default function Login() {
   }
   const input = "field w-full";
   return (
-    <div className="grid h-full place-items-center p-6">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-line bg-surface p-6">
+    <div className="grid min-h-full place-items-center overflow-y-auto p-6">
+      <div className="flex flex-col items-center">
+      <div className="cube-scene mb-14" aria-hidden>
+        <div className="cube">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i}><ShieldCheck size={34} strokeWidth={1.25} className="text-accent" /></div>)}</div>
+      </div>
+      <form onSubmit={submit} className="glass stagger w-full max-w-sm rounded-2xl p-6">
         <div className="flex items-center gap-2 pb-5">
           <ShieldCheck size={22} strokeWidth={1.5} className="text-accent" aria-hidden />
           <h1 className="text-lg font-medium tracking-tight">SENTINEL AI</h1>
@@ -45,6 +49,7 @@ export default function Login() {
           {setup ? "I already have an account" : "First time? Set up the administrator"}
         </button>}
       </form>
+      </div>
     </div>
   );
 }
