@@ -1,0 +1,30 @@
+import secrets
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="SENTINEL_", extra="ignore")
+
+    app_name: str = "SENTINEL AI"
+    version: str = "0.7.0"
+    database_url: str = "postgresql+psycopg://sentinel:sentinel@localhost:5432/sentinel"
+    cors_origins: list[str] = ["http://localhost:5173"]
+    upload_extensions: tuple[str, ...] = (".csv",)
+    upload_max_mb: int = 512
+    data_dir: str = "data"  # uploads and processed files; git-ignored
+    # shortcut: a random key per process logs everyone out on restart; set SENTINEL_SECRET_KEY for a stable one.
+    secret_key: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
+    token_minutes: int = 60
+    login_failures_per_10min: int = 10
+    docs_enabled: bool = False  # /docs and /openapi.json; turn on only for development
+    # Optional. Without it the SDK still finds ANTHROPIC_API_KEY or an `ant auth login` profile on its own.
+    anthropic_api_key: SecretStr | None = None
+    analyst_model: str = "claude-opus-5-5"
+    analyst_fallbacks: bool = True  # server-side refusal fallback; set false on platforms that do not offer it
+    analyst_max_steps: int = 6
+    analyst_questions_per_10min: int = 20
+
+
+settings = Settings()

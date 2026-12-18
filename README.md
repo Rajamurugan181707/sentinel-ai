@@ -1,0 +1,65 @@
+# SENTINEL AI
+
+Intelligent network attack forecasting and threat intelligence (SIH26153, AI-based network attack forecasting from network traffic data).
+
+It reads flow-based traffic datasets (CICIDS2017, CSE-CIC-IDS2018), learns normal behaviour, classifies threats, forecasts short-term suspicious activity, and explains its results. Every number on screen comes from the backend; where something has not been run, the page says so.
+
+## What it does
+
+| Module | What it is |
+|---|---|
+| Ingestion and preprocessing | CSV upload with type, size and content checks; column mapping for both datasets; cleaning; duplicate removal; time-based train/test split |
+| Anomaly detection | Isolation Forest trained on benign flows only; threshold set on held-out benign flows |
+| Threat classification | Random Forest over threat categories, with per-prediction feature explanations |
+| Attack forecasting | Suspicious-rate series per time window, gradient-boosted forecast, walk-forward backtest against naive baselines, honest limitations |
+| Threat intelligence | Combines the above into severities, each with written reasons |
+| AI security analyst | Claude answering only through read-only tools over the results above |
+| Dashboard | React, TypeScript, Tailwind, Recharts |
+
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). A guided walkthrough and the measured results: [docs/DEMO.md](docs/DEMO.md).
+
+## Run it
+
+Needs Python 3.11+, Node 20.19+, and PostgreSQL 16 (`docker compose up -d db`, or a local install).
+
+```powershell
+copy backend\.env.example backend\.env      # then edit it
+python -m venv .venv
+.venv\Scripts\python -m pip install -r backend\requirements.txt
+cd frontend; npm install; cd ..
+scripts\start.ps1                           # backend on :8000, frontend on :5173
+```
+
+Open http://127.0.0.1:5173 and choose "First time? Set up the administrator" (works once, so do it right after installing). Then upload a dataset on the Dataset management page, clean and split it, and train the models.
+
+The AI analyst needs `SENTINEL_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`) in `backend/.env`. Without it the page says the analyst is not configured.
+
+## Check it
+
+```powershell
+cd backend; ..\.venv\Scripts\python -m pytest         # 82 tests
+cd ..\frontend; npm run build                         # type check and build
+.venv\Scripts\python scripts\smoke.py                 # against a running backend
+```
+
+## Datasets
+
+The datasets are not in this repository. Get them from the Canadian Institute for Cybersecurity (University of New Brunswick) and cite their papers when you use them:
+
+- CICIDS2017: Sharafaldin, Habibi Lashkari, Ghorbani, "Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization", ICISSP 2018.
+- CSE-CIC-IDS2018: the same group, with the Communications Security Establishment.
+
+`scripts/prepare_days.py` joins day files in time order into one upload. The CICIDS2017 "MachineLearningCSV" release has no timestamps, so its split follows file order and forecasting is refused for it.
+
+## Security notes
+
+- Passwords: Argon2, 12 characters minimum. Tokens: signed, 60 minutes, role read from the database on every request.
+- Failed sign-ins are rate limited per address and email; unknown emails cost the same as wrong passwords; only well-formed emails reach the audit log.
+- Uploads are stored under random names and are never executed or unpickled. Only the app's own trained models are loaded.
+- API docs are off unless `SENTINEL_DOCS_ENABLED=true`. Responses carry no-store and nosniff headers.
+- Background failures show users a generic message unless the error was written for them; details stay in the server log.
+- Known limits: the sign-in token lives in session storage (a script injected into the page could read it; the app renders no raw HTML); rate limiters are per process; the first-administrator setup is open until used; all signed-in users see all datasets; serve it over HTTPS in any real deployment.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The datasets have their own terms; see the University of New Brunswick pages above.
