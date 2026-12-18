@@ -29,7 +29,8 @@ class Settings(BaseSettings):
     smtp_port: int = 587  # 587 uses STARTTLS, 465 uses SSL
     smtp_user: str | None = None
     smtp_password: SecretStr | None = None
-    smtp_from: str | None = None
+    smtp_from: str | None = None  # the sender address; with Brevo it must be a sender verified in the Brevo account
+    brevo_api_key: SecretStr | None = None  # mail over HTTPS, for hosts that block SMTP ports
     code_minutes: int = 10
     codes_per_hour_per_email: int = 3
     codes_per_hour_per_ip: int = 20

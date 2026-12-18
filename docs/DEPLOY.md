@@ -1,5 +1,7 @@
 # Putting SENTINEL AI on the internet
 
+No card? See [DEPLOY-FREE.md](DEPLOY-FREE.md) for a free Hugging Face Space with a free Neon database. The rest of this page is the paid Render route.
+
 One container serves the API and the dashboard. It needs PostgreSQL, a disk for the data, and at least 2 GB of memory.
 
 ## What it costs and what you need

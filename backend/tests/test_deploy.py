@@ -176,3 +176,33 @@ def test_status_says_whether_first_time_setup_is_open(client, monkeypatch):
     monkeypatch.setattr(settings, "bootstrap_enabled", True)
     client.post("/api/v1/auth/bootstrap", json={"email": "a@example.com", "password": PW})
     assert client.get("/api/v1/status").json()["setup_open"] is False  # closes by itself once an admin exists
+
+
+def test_ensure_bundle_restores_files_a_restart_wiped_and_imports_into_an_empty_database(client, db, tmp_path, monkeypatch):
+    import shutil
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+
+    from app.bundle import ensure_bundle, export_bundle
+    from app.database.session import Base
+    from app.preprocessing.pipeline import processed_dir
+    from tests.test_ingestion import data_dir  # noqa: F401
+
+    h, did = _ready_dataset(client, tmp_path)
+    out = tmp_path / "bundle.zip"
+    export_bundle(db, out)
+    assert ensure_bundle(db, tmp_path / "missing.zip") == {"skipped": "no bundle at that path"}
+    assert ensure_bundle(db, out) == {"restored_files": 0}  # nothing is missing, nothing is touched
+
+    shutil.rmtree(tmp_path / "data")  # the host restarted: the database is kept, the disk is not
+    assert ensure_bundle(db, out)["restored_files"] > 0
+    assert (processed_dir(did) / "classifier.joblib").is_file()
+    assert client.get(f"/api/v1/datasets/{did}/classifier", headers=h).status_code == 200  # served again without re-importing
+
+    shutil.rmtree(tmp_path / "data")
+    fresh = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(fresh)
+    with sessionmaker(bind=fresh, expire_on_commit=False)() as new_db:
+        assert ensure_bundle(new_db, out) == {"imported": {"datasets": 1, "models": 2}}

@@ -145,3 +145,29 @@ def test_the_mail_is_built_and_sent_over_tls(monkeypatch):
     monkeypatch.setattr(settings, "smtp_port", 465)
     mailer.send_code("reader@example.com", "654321")
     assert log[0][3] == "FakeSSL" and "starttls" not in [x[0] for x in log]  # port 465 is TLS from the start
+
+
+def test_mail_goes_over_https_when_a_brevo_key_is_set(monkeypatch):
+    import json
+
+    sent = []
+
+    class Reply:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def fake_urlopen(req, timeout=None):
+        sent.append((req.full_url, req.get_header("Api-key"), json.loads(req.data)))
+        return Reply()
+
+    monkeypatch.setattr(mailer.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(settings, "brevo_api_key", SecretStr("brevo-key"))
+    monkeypatch.setattr(settings, "smtp_from", "sender@example.com")
+    assert mailer.email_ready()
+    mailer.send_code("reader@example.com", "123456")
+    url, key, body = sent[0]
+    assert url == "https://api.brevo.com/v3/smtp/email" and key == "brevo-key"
+    assert body["to"] == [{"email": "reader@example.com"}] and body["sender"]["email"] == "sender@example.com" and "123456" in body["textContent"]
+    monkeypatch.setattr(settings, "smtp_from", None)
+    with pytest.raises(OSError):
+        mailer.send_code("reader@example.com", "123456")  # no verified sender: fails loudly, and the caller deletes the code
