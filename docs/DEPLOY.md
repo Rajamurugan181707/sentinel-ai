@@ -4,7 +4,7 @@ One container serves the API and the dashboard. It needs PostgreSQL, a disk for 
 
 ## What it costs and what you need
 
-- A host account with a payment method. On Render, the blueprint in `render.yaml` asks for a web service with 2 GB and a 5 GB disk, plus a small PostgreSQL. Expect roughly 30 to 40 USD a month at current list prices; check the pricing page before you apply it.
+- A host account with a payment method. On Render, the blueprint in `render.yaml` asks for a web service with 2 GB and a 5 GB disk, plus a small PostgreSQL. From Render's pricing page in December 2026, on the free Hobby workspace: web service `1c-2g` 25 USD, PostgreSQL `0.1c-256mb` 6 USD, a 5 GB disk 1.25 USD, so about 32 USD a month. Check the pricing page before you apply it.
 - A strong password for the administrator (12 or more characters).
 - Optional: an AI key (`SENTINEL_GEMINI_API_KEY` or `SENTINEL_ANTHROPIC_API_KEY`). Every question sends results to that provider and is billed to you.
 
@@ -32,7 +32,7 @@ The container was built and run on a developer PC as a brand-new server: an empt
 
 ## Honest limits
 
-- It has not run on Render itself. `render.yaml` follows Render's documented format but its plan names may have changed; check them in the dashboard.
+- It has not finished deploying on Render itself. `render.yaml` was corrected to Render's current plan ids (`1c-2g`, `0.1c-256mb`); the first attempt used old names such as `standard`, which Render rejected.
 - The server runs Python 3.12; development ran on Python 3.14. The container's tests ran against 3.12 only through the endpoint checks above, not the full test suite.
 - Uploading new datasets of 500 MB through a hosted service may hit the host's request or time limits.
 - All signed-in users can see all datasets.

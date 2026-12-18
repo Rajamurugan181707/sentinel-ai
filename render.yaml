@@ -1,10 +1,10 @@
-# Render blueprint. Check plan names and prices on render.com before applying; they change.
+# Render blueprint. Plan ids follow https://render.com/docs/blueprint-spec (checked December 2026); check prices before applying.
 # The app loads about 800,000 flows to answer some questions, so use a plan with at least 2 GB of memory.
 services:
   - type: web
     name: sentinel-ai
     runtime: docker
-    plan: standard
+    plan: 1c-2g       # 1 CPU, 2 GB; the app needs about 1 GB with two datasets loaded
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/v1/health
     disk:
@@ -28,6 +28,6 @@ services:
         value: "[]"      # the dashboard and API share one address, so no cross-site access is needed
 databases:
   - name: sentinel-db
-    plan: basic-256mb
+    plan: 0.1c-256mb  # the database holds only small result records
     databaseName: sentinel
     user: sentinel
