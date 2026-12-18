@@ -35,3 +35,11 @@ def no_real_ai_keys(monkeypatch):
     monkeypatch.setattr(settings, "analyst_provider", "auto")
     for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def isolated_data_dir(tmp_path, monkeypatch):
+    """Every test writes uploads and models into its own temporary folder, never into the real data folder."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "data_dir", str(tmp_path / "data"))

@@ -1,0 +1,33 @@
+# Render blueprint. Check plan names and prices on render.com before applying; they change.
+# The app loads about 800,000 flows to answer some questions, so use a plan with at least 2 GB of memory.
+services:
+  - type: web
+    name: sentinel-ai
+    runtime: docker
+    plan: standard
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    disk:
+      name: sentinel-data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: SENTINEL_DATABASE_URL
+        fromDatabase:
+          name: sentinel-db
+          property: connectionString
+      - key: SENTINEL_SECRET_KEY
+        generateValue: true
+      - key: SENTINEL_ADMIN_EMAIL
+        sync: false      # you type these two in the Render dashboard; they are never stored in this file
+      - key: SENTINEL_ADMIN_PASSWORD
+        sync: false
+      - key: SENTINEL_GEMINI_API_KEY
+        sync: false      # optional: only for the AI analyst
+      - key: SENTINEL_CORS_ORIGINS
+        value: "[]"      # the dashboard and API share one address, so no cross-site access is needed
+databases:
+  - name: sentinel-db
+    plan: basic-256mb
+    databaseName: sentinel
+    user: sentinel

@@ -41,7 +41,9 @@ def _create(db: Session, email: str, password: str, role: str, by: int | None) -
 
 @router.post("/bootstrap", response_model=UserOut, status_code=201)
 def bootstrap(body: Credentials, db: Session = Depends(get_db)) -> User:
-    """Create the first admin. Works only while no users exist."""
+    """Create the first admin. Works only while no users exist, and only if the server allows it."""
+    if not settings.bootstrap_enabled:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found")
     if db.scalar(select(func.count()).select_from(User)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Already set up; an admin must create users")
     return _create(db, body.email, body.password, "admin", None)
@@ -74,3 +76,14 @@ def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Ses
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(current_user)) -> User:
     return user
+
+
+def ensure_admin(db: Session) -> bool:
+    """For a public server: create the first admin from SENTINEL_ADMIN_EMAIL and SENTINEL_ADMIN_PASSWORD, once."""
+    if not (settings.admin_email and settings.admin_password) or db.scalar(select(func.count()).select_from(User)):
+        return False
+    password = settings.admin_password.get_secret_value()
+    if len(password) < 12 or not re.match(EMAIL, settings.admin_email):
+        raise RuntimeError("SENTINEL_ADMIN_EMAIL must be an email and SENTINEL_ADMIN_PASSWORD at least 12 characters")
+    _create(db, settings.admin_email, password, "admin", None)
+    return True

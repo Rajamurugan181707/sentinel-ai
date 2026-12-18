@@ -105,6 +105,8 @@ def start_preprocess(dataset_id: int, tasks: BackgroundTasks, user: User = Depen
         raise HTTPException(409, "Already processing")
     if missing_required(ds.column_map or {}):
         raise HTTPException(422, "Map the required columns first")
+    if not (data_root() / ds.stored_name).is_file():
+        raise HTTPException(409, "The original upload is not on this server, so this dataset cannot be processed again")
     ds.status, ds.error = "processing", None
     db.commit()
     audit(db, "dataset.preprocess", user.id, f"dataset {ds.id}")

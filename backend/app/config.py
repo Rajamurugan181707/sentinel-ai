@@ -1,6 +1,6 @@
 import secrets
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="SENTINEL_", extra="ignore")
 
     app_name: str = "SENTINEL AI"
-    version: str = "0.8.0"
+    version: str = "0.9.0"
     database_url: str = "postgresql+psycopg://sentinel:sentinel@localhost:5432/sentinel"
     cors_origins: list[str] = ["http://localhost:5173"]
     upload_extensions: tuple[str, ...] = (".csv",)
@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     secret_key: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
     token_minutes: int = 60
     login_failures_per_10min: int = 10
+    bootstrap_enabled: bool = True  # set false on a public server; create the first admin with the two settings below
+    admin_email: str | None = None
+    admin_password: SecretStr | None = None
+    static_dir: str = "../frontend/dist"  # the built dashboard; served by this app when it exists
     docs_enabled: bool = False  # /docs and /openapi.json; turn on only for development
     # Optional. Without it the SDK still finds ANTHROPIC_API_KEY or an `ant auth login` profile on its own.
     anthropic_api_key: SecretStr | None = None
@@ -29,6 +33,16 @@ class Settings(BaseSettings):
     analyst_fallbacks: bool = True  # server-side refusal fallback; set false on platforms that do not offer it
     analyst_max_steps: int = 6
     analyst_questions_per_10min: int = 20
+
+
+    @field_validator("database_url")
+    @classmethod
+    def _driver(cls, v: str) -> str:
+        # Hosts hand out postgres:// or postgresql:// URLs; SQLAlchemy needs the psycopg driver named.
+        for old in ("postgres://", "postgresql://"):
+            if v.startswith(old):
+                return "postgresql+psycopg://" + v[len(old):]
+        return v
 
 
 settings = Settings()
