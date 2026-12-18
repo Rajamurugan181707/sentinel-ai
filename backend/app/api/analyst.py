@@ -3,6 +3,7 @@ from collections import defaultdict, deque
 from typing import Literal
 
 import anthropic
+from google.genai import errors as genai_errors
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -39,7 +40,7 @@ def _limit(user_id: int) -> None:
 
 @router.get("/status")
 def status(dataset_id: int, _: User = Depends(require_role("admin", "analyst", "viewer"))):
-    return {"configured": agent.analyst_configured(), "model": settings.analyst_model}
+    return {"configured": agent.analyst_configured(), "provider": agent.current_provider(), "model": agent.model_in_use()}
 
 
 @router.post("/ask")
@@ -50,7 +51,7 @@ def ask(dataset_id: int, body: Question, user: User = Depends(require_role("admi
     if ds.status != "ready":
         raise HTTPException(409, f"Dataset is {ds.status}; preprocess it first")
     if not agent.analyst_configured():
-        raise HTTPException(503, "The AI analyst is not configured: set SENTINEL_ANTHROPIC_API_KEY or ANTHROPIC_API_KEY on the server")
+        raise HTTPException(503, "The AI analyst is not configured: set SENTINEL_ANTHROPIC_API_KEY or SENTINEL_GEMINI_API_KEY on the server")
     _limit(user.id)
     try:
         out = agent.ask(dataset_id, body.question, [t.model_dump() for t in body.history], db)
@@ -60,5 +61,9 @@ def ask(dataset_id: int, body: Question, user: User = Depends(require_role("admi
         raise HTTPException(429, "The model is rate limited; try again shortly")
     except anthropic.APIError:
         raise HTTPException(502, "The model service failed; try again")
+    except genai_errors.APIError as e:
+        if e.code in (401, 403):
+            raise HTTPException(503, "The AI analyst's credentials were rejected")
+        raise HTTPException(429 if e.code == 429 else 502, "The model is rate limited; try again shortly" if e.code == 429 else "The model service failed; try again")
     audit(db, "analyst.ask", user.id, f"dataset {dataset_id}, {len(body.question)} chars, tools: {','.join(s['tool'] for s in out['sources'])}")
     return out

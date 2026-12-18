@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="SENTINEL_", extra="ignore")
 
     app_name: str = "SENTINEL AI"
-    version: str = "0.7.0"
+    version: str = "0.8.0"
     database_url: str = "postgresql+psycopg://sentinel:sentinel@localhost:5432/sentinel"
     cors_origins: list[str] = ["http://localhost:5173"]
     upload_extensions: tuple[str, ...] = (".csv",)
@@ -21,7 +21,10 @@ class Settings(BaseSettings):
     docs_enabled: bool = False  # /docs and /openapi.json; turn on only for development
     # Optional. Without it the SDK still finds ANTHROPIC_API_KEY or an `ant auth login` profile on its own.
     anthropic_api_key: SecretStr | None = None
-    analyst_model: str = "claude-opus-5-5"
+    gemini_api_key: SecretStr | None = None
+    analyst_provider: str = "auto"  # auto, anthropic or gemini; auto uses Anthropic if its key is set, else Gemini
+    analyst_model: str = "claude-opus-5-5"  # Anthropic model
+    analyst_gemini_model: str = "gemini-3.5-flash-lite"
     analyst_fallbacks: bool = True  # server-side refusal fallback; set false on platforms that do not offer it
     analyst_max_steps: int = 6
     analyst_questions_per_10min: int = 20

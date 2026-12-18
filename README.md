@@ -13,7 +13,7 @@ It reads flow-based traffic datasets (CICIDS2017, CSE-CIC-IDS2018), learns norma
 | Threat classification | Random Forest over threat categories, with per-prediction feature explanations |
 | Attack forecasting | Suspicious-rate series per time window, gradient-boosted forecast, walk-forward backtest against naive baselines, honest limitations |
 | Threat intelligence | Combines the above into severities, each with written reasons |
-| AI security analyst | Claude answering only through read-only tools over the results above |
+| AI security analyst | Claude or Gemini answering only through read-only tools over the results above |
 | Dashboard | React, TypeScript, Tailwind, Recharts |
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). A guided walkthrough and the measured results: [docs/DEMO.md](docs/DEMO.md).
@@ -32,7 +32,7 @@ scripts\start.ps1                           # backend on :8000, frontend on :517
 
 Open http://127.0.0.1:5173 and choose "First time? Set up the administrator" (works once, so do it right after installing). Then upload a dataset on the Dataset management page, clean and split it, and train the models.
 
-The AI analyst needs `SENTINEL_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`) in `backend/.env`. Without it the page says the analyst is not configured.
+The AI analyst needs `SENTINEL_ANTHROPIC_API_KEY` (Claude) or `SENTINEL_GEMINI_API_KEY` (Gemini) in `backend/.env`. Without one the page says the analyst is not configured. Either way, the model sees only the results of seven read-only tools, which include a few example flows, so those leave your machine for the provider you choose.
 
 ## Check it
 

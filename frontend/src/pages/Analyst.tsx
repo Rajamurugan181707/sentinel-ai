@@ -16,7 +16,7 @@ export default function Analyst() {
 }
 
 function Chat({ id }: { id: number }) {
-  const st = useGet<{ configured: boolean; model: string }>(`/datasets/${id}/analyst/status`);
+  const st = useGet<{ configured: boolean; provider: string | null; model: string | null }>(`/datasets/${id}/analyst/status`);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,9 +44,10 @@ function Chat({ id }: { id: number }) {
     <Card>
       {st.data && !st.data.configured && (
         <p role="status" className="mb-4 rounded-lg border border-line bg-bg p-3 text-sm text-warn">
-          The analyst is not configured. Set SENTINEL_ANTHROPIC_API_KEY in backend/.env and restart the backend.
+          The analyst is not configured. Add SENTINEL_ANTHROPIC_API_KEY or SENTINEL_GEMINI_API_KEY to backend/.env and restart the backend.
         </p>
       )}
+      {st.data?.configured && <p className="mb-3 text-xs text-ink-3">Model: {st.data.model} ({st.data.provider})</p>}
       <div className="max-h-[55vh] min-h-48 space-y-4 overflow-y-auto pr-1" aria-live="polite">
         {turns.length === 0 && (
           <div className="flex flex-wrap gap-2">

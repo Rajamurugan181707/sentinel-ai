@@ -14,7 +14,7 @@ PostgreSQL running, `scripts\start.ps1`, sign in, and make sure the Dataset mana
 4. **Threat intelligence.** Each event has written reasons and the features that drove the classifier. Show that "critical" is empty: it needs the classifier and the detector to agree, and they never did here.
 5. **Model performance.** Classifier on later days it never trained on. Show the confusion matrix: DoS-SlowHTTPTest, a variant it never saw, was named "Brute force" every time (19,462 flows).
 6. **Attack forecasting.** The suspicious-rate series with the forecast point and band. State plainly that the learned model lost to "same as now" in the backtest, so the naive forecast is served, and read the limitations aloud.
-7. **AI security analyst.** Needs an API key. Ask "Why were the top events rated high?" and open the tools list under the answer: every claim traces to a tool result. Try asking for something the data cannot support and show that it says so.
+7. **AI security analyst.** Needs an API key (Claude or Gemini). Ask "Why were the top events rated high?" and open the tools list under the answer: every claim traces to a tool result. Try asking for something the data cannot support and show that it says so.
 8. **Dataset management.** Upload, column mapping, clean-and-split report (rows dropped and why), and the split by time.
 
 ## Measured results

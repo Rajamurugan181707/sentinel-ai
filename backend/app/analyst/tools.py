@@ -57,8 +57,12 @@ def run_tool(name: str, args: dict, dataset_id: int, db: Session) -> dict:
             return _missing("the classifier")
         t, v = r.metrics["test"], r.metrics["validation"]
         keep = lambda m: {k: m[k] for k in ("accuracy", "macro_f1", "per_class", "attack_vs_benign") if k in m}
-        return {"validation_same_period": keep(v), "test_later_period": {**keep(t), "predicted_as": t["predicted_as"],
-                "unseen_in_training": t["unseen_in_training"]}, "top_features": r.metrics["feature_importance"][:8]}
+        return {"validation_same_period": keep(v),
+                "test_later_period": {**keep(t), "predicted_as": t["predicted_as"],
+                                      "categories_never_seen_in_training": t["unseen_in_training"],
+                                      # categories group labels, so a new variant of a known category is not listed above
+                                      "individual_labels_never_seen_in_training": (ds.summary or {}).get("labels_only_in_test", [])},
+                "top_features": r.metrics["feature_importance"][:8]}
     if name == "get_forecast":
         r = _record(db, dataset_id, "forecasting")
         if not r:
