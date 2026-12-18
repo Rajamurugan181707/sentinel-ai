@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Send } from "lucide-react";
-import { api } from "../lib/api";
+import { api, DEMO } from "../lib/api";
 import { useGet } from "../lib/useGet";
 import { Card, NeedDataset, Page } from "../components/ui";
 
@@ -10,7 +10,7 @@ const ideas = ["Summarise what happened in this dataset.", "Why were the top eve
 export default function Analyst() {
   return (
     <Page title="AI security analyst" sub="Answers come only from this platform's own results, fetched with read-only tools. Each answer lists the tools it used.">
-      <NeedDataset>{(id) => <Chat id={id} />}</NeedDataset>
+      <NeedDataset>{(id) => (DEMO ? <Recorded id={id} /> : <Chat id={id} />)}</NeedDataset>
     </Page>
   );
 }
@@ -70,6 +70,31 @@ function Chat({ id }: { id: number }) {
         <input id="q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={1000} placeholder="Ask about this dataset" className="h-10 flex-1 rounded-lg border border-line bg-bg px-3 text-sm" />
         <button disabled={busy || !q.trim()} className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-sm font-medium text-bg disabled:opacity-50"><Send size={14} strokeWidth={1.5} aria-hidden />Ask</button>
       </form>
+    </Card>
+  );
+}
+
+type Saved = { recorded: string; answers: Record<string, { question: string; answer: string; tools: string[]; model: string }[]> };
+
+function Recorded({ id }: { id: number }) {
+  const [data, setData] = useState<Saved | null>(null);
+  const [open, setOpen] = useState(0);
+  useEffect(() => { fetch("/demo/analyst_answers.json").then((r) => r.json()).then(setData).catch(() => setData(null)); }, []);
+  const list = data?.answers[String(id)] ?? [];
+  const a = list[open];
+  return (
+    <Card>
+      <p className="mb-4 text-sm text-ink-2">Live questions are off in this demo. These are real answers from the analyst, recorded on {data?.recorded ?? "…"} by {list[0]?.model ?? "the model"}, each written only from the tool results listed under it.</p>
+      <div className="flex flex-wrap gap-2">
+        {list.map((q, i) => <button key={q.question} onClick={() => setOpen(i)} aria-pressed={i === open} className={`rounded-lg border px-3 py-2 text-left text-sm transition-colors ${i === open ? "border-accent text-ink" : "border-line text-ink-2 hover:border-accent hover:text-ink"}`}>{q.question}</button>)}
+      </div>
+      {a && (
+        <div className="mt-5 text-sm">
+          <p className="whitespace-pre-wrap">{a.answer}</p>
+          <p className="mt-3 text-xs text-ink-3">Used: {a.tools.join(", ")}</p>
+        </div>
+      )}
+      {!data && <p className="text-sm text-ink-3">No recorded answers for this dataset.</p>}
     </Card>
   );
 }

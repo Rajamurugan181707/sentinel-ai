@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, token, type Dataset, type User } from "./api";
+import { api, DEMO, token, type Dataset, type User } from "./api";
 import { useGet } from "./useGet";
 
 type Ctx = {
@@ -11,11 +11,11 @@ export const useSession = () => useContext(C);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [ready, setReady] = useState(!token.get());
+  const [ready, setReady] = useState(!DEMO && !token.get());
   const [pick, setPick] = useState<number | null>(() => Number(sessionStorage.getItem("sentinel_ds")) || null);
 
   useEffect(() => {
-    if (token.get()) api<User>("/auth/me").then(setUser).catch(() => token.clear()).finally(() => setReady(true));
+    if (DEMO || token.get()) api<User>("/auth/me").then(setUser).catch(() => token.clear()).finally(() => setReady(true));
     const out = () => setUser(null);
     window.addEventListener("sentinel:logout", out);
     return () => window.removeEventListener("sentinel:logout", out);

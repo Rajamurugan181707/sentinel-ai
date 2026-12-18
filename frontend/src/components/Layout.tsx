@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { LogOut, ShieldCheck } from "lucide-react";
+import { DEMO } from "../lib/api";
 import { sections } from "../lib/sections";
 import { useSession } from "../lib/session";
 
@@ -32,7 +33,7 @@ export default function Layout() {
           <p className="truncate text-ink-2">{user?.email}</p>
           <p className="mt-0.5 flex items-center justify-between">
             <span>{user?.role}</span>
-            <button onClick={signOut} className="inline-flex items-center gap-1 text-ink-2 hover:text-ink"><LogOut size={14} strokeWidth={1.5} aria-hidden />Sign out</button>
+            {!DEMO && <button onClick={signOut} className="inline-flex items-center gap-1 text-ink-2 hover:text-ink"><LogOut size={14} strokeWidth={1.5} aria-hidden />Sign out</button>}
           </p>
         </div>
       </aside>
@@ -41,8 +42,9 @@ export default function Layout() {
           {sections.map(({ path, title }) => (
             <NavLink key={path} to={path} end className={({ isActive }) => `h-9 shrink-0 rounded-lg px-3 text-sm leading-9 ${isActive ? "bg-raised text-ink" : "text-ink-2"}`}>{title}</NavLink>
           ))}
-          <button onClick={signOut} className="h-9 shrink-0 px-3 text-sm text-ink-2">Sign out</button>
+          {!DEMO && <button onClick={signOut} className="h-9 shrink-0 px-3 text-sm text-ink-2">Sign out</button>}
         </nav>
+        {DEMO && <p role="note" className="border-b border-line bg-surface px-6 py-2 text-xs text-ink-2 md:px-8">Read-only demo of recorded results from two public research datasets. Sign-in, uploads, training and live AI are switched off; the analyst answers were recorded from the real analyst.</p>}
         <div className="mx-auto max-w-[1440px] p-6 md:p-8"><Outlet /></div>
       </main>
     </div>

@@ -13,3 +13,7 @@ uploads/
 datasets/
 *.log
 *.zip
+
+# read-only demo: the recorded data is copied here only by npm run build:demo
+frontend/public/demo/
+!frontend/.env.demo

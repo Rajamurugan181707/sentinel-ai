@@ -1,0 +1,1 @@
+{"signals": {"classifier": true, "detector": true, "forecast": false}, "flows": 734538, "by_severity": {"low": 632366, "medium": 99548, "high": 2624, "critical": 0}, "detector_only": 18758, "by_category": {"DoS/DDoS": 81819, "Benign": 18926, "Web attack": 1201, "Brute force": 225, "Infiltration": 1}}

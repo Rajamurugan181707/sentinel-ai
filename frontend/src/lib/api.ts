@@ -5,6 +5,10 @@ export const token = {
   clear: () => sessionStorage.removeItem(KEY),
 };
 
+// A read-only demo build serves recorded responses from /demo/*.json instead of calling a backend.
+export const DEMO = import.meta.env.VITE_DEMO === "true";
+const slug = (p: string) => p.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -13,7 +17,18 @@ export class ApiError extends Error {
 
 type Init = Omit<RequestInit, "body"> & { json?: unknown; body?: BodyInit };
 
+async function recorded<T>(path: string, init: Init): Promise<T> {
+  if (init.method && init.method !== "GET") throw new ApiError(405, "This is a read-only demo of recorded results.");
+  if (path === "/auth/me") return { id: 0, email: "demo, read-only", role: "viewer" } as T;
+  if (path.endsWith("/analyst/status")) return { configured: false, provider: null, model: null } as T;
+  const r = await fetch(`/demo/${slug(decodeURIComponent(path))}.json`);
+  const body = r.ok ? await r.json().catch(() => null) : null; // a missing file falls back to the app shell, which is not JSON
+  if (body === null) throw new ApiError(404, "This view is not part of the demo.");
+  return body;
+}
+
 export async function api<T>(path: string, init: Init = {}): Promise<T> {
+  if (DEMO) return recorded<T>(path, init);
   const headers = new Headers(init.headers);
   const t = token.get();
   if (t) headers.set("Authorization", `Bearer ${t}`);
