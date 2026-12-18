@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.api import analyst, auth, classification, datasets, detection, forecasting, intelligence
 from app.analyst.agent import analyst_configured
 from app.config import settings
+from app.mailer import email_ready
 from app.database.models import Dataset, ModelRecord, User
 from app.database.session import get_db
 
@@ -58,4 +59,4 @@ def status(db: Session = Depends(get_db)) -> dict:
         setup_open = settings.bootstrap_enabled and not db.scalar(select(func.count()).select_from(User))
     except SQLAlchemyError:
         setup_open = False
-    return {"name": settings.app_name, "version": settings.version, "modules": modules, "counts": counts, "setup_open": bool(setup_open)}
+    return {"name": settings.app_name, "version": settings.version, "modules": modules, "counts": counts, "setup_open": bool(setup_open), "email_login": email_ready()}

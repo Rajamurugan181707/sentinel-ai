@@ -3,7 +3,7 @@ import { api, DEMO, token, type Dataset, type User } from "./api";
 import { useGet } from "./useGet";
 
 type Ctx = {
-  user: User | null; ready: boolean; signIn: (email: string, password: string) => Promise<void>; signOut: () => void;
+  user: User | null; ready: boolean; signIn: (email: string, password: string) => Promise<void>; acceptToken: (token: string) => Promise<void>; signOut: () => void;
   datasets: Dataset[]; dataset: Dataset | null; select: (id: number) => void; reloadDatasets: () => void;
 };
 const C = createContext<Ctx>(null!);
@@ -30,9 +30,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     token.set(r.access_token);
     setUser(await api<User>("/auth/me"));
   }, []);
+  const acceptToken = useCallback(async (t: string) => {
+    token.set(t);
+    setUser(await api<User>("/auth/me"));
+  }, []);
   const signOut = useCallback(() => { token.clear(); setUser(null); }, []);
   const select = useCallback((id: number) => { sessionStorage.setItem("sentinel_ds", String(id)); setPick(id); }, []);
 
-  const value = useMemo(() => ({ user, ready, signIn, signOut, datasets, dataset, select, reloadDatasets: list.reload }), [user, ready, signIn, signOut, datasets, dataset, select, list.reload]);
+  const value = useMemo(() => ({ user, ready, signIn, acceptToken, signOut, datasets, dataset, select, reloadDatasets: list.reload }), [user, ready, signIn, acceptToken, signOut, datasets, dataset, select, list.reload]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

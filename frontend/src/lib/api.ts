@@ -52,7 +52,7 @@ export async function api<T>(path: string, init: Init = {}): Promise<T> {
 }
 
 export type Module = { key: string; label: string; phase: number; status: "ready" | "not_implemented" | "not_configured" | "unavailable" };
-export type Status = { setup_open: boolean; name: string; version: string; modules: Module[]; counts: Record<"datasets" | "flows" | "anomalies" | "models", number | null> };
+export type Status = { setup_open: boolean; email_login: boolean; name: string; version: string; modules: Module[]; counts: Record<"datasets" | "flows" | "anomalies" | "models", number | null> };
 export type User = { id: number; email: string; role: "admin" | "analyst" | "viewer" };
 export type Dataset = { id: number; name: string; filename: string; rows: number; status: string; error: string | null; created_at: string; summary: Summary | null };
 export type Summary = {

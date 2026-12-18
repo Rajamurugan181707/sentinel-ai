@@ -39,7 +39,7 @@ The AI analyst needs `SENTINEL_ANTHROPIC_API_KEY` (Claude) or `SENTINEL_GEMINI_A
 ## Check it
 
 ```powershell
-cd backend; ..\.venv\Scripts\python -m pytest         # 98 tests
+cd backend; ..\.venv\Scripts\python -m pytest         # 113 tests
 cd ..\frontend; npm run build                         # type check and build
 .venv\Scripts\python scripts\smoke.py                 # against a running backend
 ```
@@ -52,6 +52,14 @@ The datasets are not in this repository. Get them from the Canadian Institute fo
 - CSE-CIC-IDS2018: the same group, with the Communications Security Establishment.
 
 `scripts/prepare_days.py` joins day files in time order into one upload. The CICIDS2017 "MachineLearningCSV" release has no timestamps, so its split follows file order and forecasting is refused for it.
+
+## Signing in with an email
+
+Anyone can sign in with their own email address: they type it, receive a 6-digit code, and enter it. A new address gets a read-only viewer account (they can look at everything, not upload, train or use the AI). The person must be able to read that inbox, so a typed-in address that is not theirs gets them nothing. Administrators and analysts can use the same code, or their password.
+
+It needs a mail server. Put these in `backend/.env`: `SENTINEL_SMTP_HOST`, `SENTINEL_SMTP_PORT`, `SENTINEL_SMTP_USER`, `SENTINEL_SMTP_PASSWORD` and `SENTINEL_SMTP_FROM`. With Gmail: host `smtp.gmail.com`, port 587, your address as the user, and an app password (Google account, Security, 2-step verification, App passwords). For local testing without a mail server set `SENTINEL_EMAIL_DEV_LOG=true` and read the code in the backend's log. Without either, the option stays hidden.
+
+Limits: 3 codes an hour per address, 20 an hour per connection, 5 tries per code, codes expire in 10 minutes and work once, and only a keyed hash of a code is stored. The server keeps the email addresses of people who sign in, so treat them as personal data. For anyone but you to reach it, the full app has to be hosted (see docs/DEPLOY.md); the free demo link has no sign-in.
 
 ## Security notes
 

@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="SENTINEL_", extra="ignore")
 
     app_name: str = "SENTINEL AI"
-    version: str = "0.9.0"
+    version: str = "0.10.0"
     database_url: str = "postgresql+psycopg://sentinel:sentinel@localhost:5432/sentinel"
     cors_origins: list[str] = ["http://localhost:5173"]
     upload_extensions: tuple[str, ...] = (".csv",)
@@ -22,6 +22,18 @@ class Settings(BaseSettings):
     admin_email: str | None = None
     admin_password: SecretStr | None = None
     static_dir: str = "../frontend/dist"  # the built dashboard; served by this app when it exists
+    # Sign-in by emailed code: anyone who can read an email address's inbox gets a read-only viewer account.
+    email_login: bool = True
+    email_dev_log: bool = False  # no mail server: write the code to the server log. Development only.
+    smtp_host: str | None = None
+    smtp_port: int = 587  # 587 uses STARTTLS, 465 uses SSL
+    smtp_user: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from: str | None = None
+    code_minutes: int = 10
+    codes_per_hour_per_email: int = 3
+    codes_per_hour_per_ip: int = 20
+    code_attempts: int = 5
     docs_enabled: bool = False  # /docs and /openapi.json; turn on only for development
     # Optional. Without it the SDK still finds ANTHROPIC_API_KEY or an `ant auth login` profile on its own.
     anthropic_api_key: SecretStr | None = None
