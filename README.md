@@ -16,6 +16,8 @@ It reads flow-based traffic datasets (CICIDS2017, CSE-CIC-IDS2018), learns norma
 | AI security analyst | Claude or Gemini answering only through read-only tools over the results above |
 | Dashboard | React, TypeScript, Tailwind, Recharts |
 
+**Live demo (read-only, recorded results): https://sentinel-ai-demo-three.vercel.app**
+
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). A guided walkthrough and the measured results: [docs/DEMO.md](docs/DEMO.md).
 
 ## Run it
