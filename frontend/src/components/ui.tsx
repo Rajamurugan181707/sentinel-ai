@@ -7,8 +7,8 @@ import { ViewLink } from "../lib/nav";
 import { useSession } from "../lib/session";
 
 // Chart colours are read by Recharts as strings, so they live here once, matching the tokens in index.css.
-export const C = { grid: "#263140", muted: "#8896a5", neutral: "#5f6f80", accent: "#3dd6c6", warn: "#e8b04a", danger: "#f2897c", critical: "#ff6b6b", ok: "#5ad88a" };
-export const tip = { contentStyle: { background: "rgba(19,26,34,0.82)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10, fontSize: 13, boxShadow: "0 10px 30px rgba(0,0,0,0.4)" }, labelStyle: { color: "#a9b6c3" }, itemStyle: { color: "#e7edf3" } };
+export const C = { grid: "#352f27", muted: "#9b9083", neutral: "#6f665b", accent: "#ff9d3d", warn: "#e8cf5c", danger: "#f2897c", critical: "#ff6b6b", ok: "#5ad88a" };
+export const tip = { contentStyle: { background: "rgba(26,23,19,0.82)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10, fontSize: 13, boxShadow: "0 10px 30px rgba(0,0,0,0.4)" }, labelStyle: { color: "#bfb3a5" }, itemStyle: { color: "#f2ece4" } };
 export const axis = { stroke: C.muted, fontSize: 12, tickLine: false, axisLine: { stroke: C.grid } } as const;
 
 export function Page({ title, sub, children, right }: { title: string; sub?: string; children: ReactNode; right?: ReactNode }) {

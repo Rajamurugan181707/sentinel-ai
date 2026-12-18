@@ -47,7 +47,7 @@ function Classifier({ job }: { job: Job }) {
                 const sum = row.reduce((a, b) => a + b, 0);
                 if (!sum) return null;
                 return <tr key={classes[i]}><th className="whitespace-nowrap p-1 pr-3 text-left font-normal text-ink-2">{classes[i]}</th>{row.map((n, j) => (
-                  <td key={j} className="border border-bg p-2 text-center font-mono tabular-nums" style={{ background: `rgba(61,214,198,${(n / sum) * 0.7})` }} title={pct(n / sum)}>{int(n)}</td>))}</tr>;
+                  <td key={j} className="border border-bg p-2 text-center font-mono tabular-nums" style={{ background: `rgba(255,157,61,${(n / sum) * 0.7})` }} title={pct(n / sum)}>{int(n)}</td>))}</tr>;
               })}</tbody>
             </table>
           </div>
