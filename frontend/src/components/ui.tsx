@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX, LoaderCircle, Minus, OctagonAlert, TriangleAlert, type LucideIcon } from "lucide-react";
+import { useGSAP } from "@gsap/react";
 import { ApiError } from "../lib/api";
+import { NO_MOTION, gsap } from "../lib/motion";
 import { ViewLink } from "../lib/nav";
 import { useSession } from "../lib/session";
 
@@ -19,13 +21,28 @@ export function Page({ title, sub, children, right }: { title: string; sub?: str
         </div>
         {right}
       </div>
-      <div className="stagger mt-6 space-y-6">{children}</div>
+      <div className="mt-6 space-y-6">{children}</div>
     </>
   );
 }
 
-export const Card = ({ title, note, children, className = "" }: { title?: string; note?: string; children: ReactNode; className?: string }) => (
-  <section className={`glass rounded-xl ${className}`}>
+/** A glass panel that rises into place as it scrolls into view. */
+export function Card({ title, note, children, className = "" }: { title?: string; note?: string; children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLElement>(null);
+  useGSAP(() => {
+    const el = ref.current;
+    if (!el) return;
+    gsap.matchMedia().add(NO_MOTION, () => {
+      gsap.from(el, {
+        autoAlpha: 0, y: 28, rotateX: -6, transformPerspective: 900, duration: 0.7, ease: "power3.out",
+        delay: Math.min(Array.prototype.indexOf.call(el.parentElement?.children ?? [], el), 4) * 0.06,
+        clearProps: "transform,opacity,visibility",
+        scrollTrigger: { trigger: el, scroller: el.closest("main") ?? undefined, start: "top 92%", once: true },
+      });
+    });
+  }, { scope: ref });
+  return (
+  <section ref={ref} className={`glass rounded-xl ${className}`}>
     {title && (
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line px-5 py-3">
         <h2 className="text-base font-medium">{title}</h2>
@@ -34,7 +51,8 @@ export const Card = ({ title, note, children, className = "" }: { title?: string
     )}
     <div className="p-5">{children}</div>
   </section>
-);
+  );
+}
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -172,7 +190,7 @@ export function NeedDataset({ children }: { children: (id: number) => ReactNode 
 }
 
 export const Table = ({ head, rows, align, tall }: { head: string[]; rows: ReactNode[][]; align?: ("l" | "r")[]; tall?: boolean }) => (
-  <div className={`overflow-x-auto ${tall ? "max-h-[28rem] overflow-y-auto" : ""}`}>
+  <div data-lenis-prevent={tall ? "" : undefined} className={`overflow-x-auto ${tall ? "max-h-[28rem] overflow-y-auto" : ""}`}>
     <table className="tbl w-full text-sm">
       <thead className="text-left text-[13px] text-ink-3">
         <tr>{head.map((h, i) => <th key={h} className={`px-3 py-2 font-normal ${align?.[i] === "r" ? "text-right" : ""}`}>{h}</th>)}</tr>

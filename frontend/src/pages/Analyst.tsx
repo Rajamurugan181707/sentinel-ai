@@ -48,7 +48,7 @@ function Chat({ id }: { id: number }) {
         </p>
       )}
       {st.data?.configured && <p className="mb-3 text-xs text-ink-3">Model: {st.data.model} ({st.data.provider})</p>}
-      <div className="max-h-[55vh] min-h-48 space-y-4 overflow-y-auto pr-1" aria-live="polite">
+      <div data-lenis-prevent className="max-h-[55vh] min-h-48 space-y-4 overflow-y-auto pr-1" aria-live="polite">
         {turns.length === 0 && (
           <div className="flex flex-wrap gap-2">
             {ideas.map((i) => <button key={i} onClick={() => ask(i)} disabled={busy} className="rounded-lg border border-line px-3 py-2 text-left text-sm text-ink-2 transition-colors hover:border-accent hover:text-ink">{i}</button>)}

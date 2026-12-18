@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useGSAP } from "@gsap/react";
 import { ShieldCheck } from "lucide-react";
 import { api, type Status } from "../lib/api";
+import { NO_MOTION, gsap, netBackground } from "../lib/motion";
 import { useSession } from "../lib/session";
 
 type Mode = "code" | "password" | "setup";
@@ -16,6 +18,25 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [canSetUp, setCanSetUp] = useState(false);
   const [emailLogin, setEmailLogin] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const bg = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!bg.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let fx: { destroy(): void } | undefined;
+    let gone = false;
+    netBackground(bg.current).then((f) => (gone ? f.destroy() : (fx = f))).catch(() => {});
+    return () => { gone = true; fx?.destroy(); };
+  }, []);
+
+  useGSAP(() => {
+    gsap.matchMedia().add(NO_MOTION, () => {
+      gsap.timeline({ defaults: { ease: "power3.out" } })
+        .from(".cube-scene", { y: -48, scale: 0.7, autoAlpha: 0, duration: 0.9 })
+        .from("form", { y: 36, rotateX: -10, transformPerspective: 900, autoAlpha: 0, duration: 0.8 }, "-=0.5")
+        .from("form > *", { y: 14, autoAlpha: 0, stagger: 0.06, duration: 0.5 }, "-=0.5");
+    });
+  }, { scope: root });
 
   useEffect(() => {
     api<Status>("/status").then((s) => { setCanSetUp(s.setup_open); setEmailLogin(s.email_login); if (s.email_login) setMode("code"); }).catch(() => {});
@@ -48,12 +69,13 @@ export default function Login() {
   const link = "mt-3 min-h-8 text-[13px] text-ink-2 underline underline-offset-4 transition-colors hover:text-ink";
   const heading = mode === "setup" ? "Create the first administrator account." : mode === "password" ? "Sign in with your password." : step === "email" ? "Enter your email and we will send you a 6-digit code." : `We sent a code to ${email}. It works for 10 minutes.`;
   return (
-    <div className="grid min-h-full place-items-center overflow-y-auto p-6">
-      <div className="flex flex-col items-center">
+    <div ref={root} className="grid min-h-full place-items-center overflow-y-auto p-6">
+      <div ref={bg} aria-hidden className="fixed inset-0" />
+      <div className="relative flex flex-col items-center">
         <div className="cube-scene mb-14" aria-hidden>
           <div className="cube">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i}><ShieldCheck size={34} strokeWidth={1.25} className="text-accent" /></div>)}</div>
         </div>
-        <form onSubmit={submit} className="glass stagger w-full max-w-sm rounded-2xl p-6">
+        <form onSubmit={submit} className="glass w-full max-w-sm rounded-2xl p-6">
           <div className="flex items-center gap-2 pb-5">
             <ShieldCheck size={22} strokeWidth={1.5} className="text-accent" aria-hidden />
             <h1 className="text-lg font-medium tracking-tight">SENTINEL AI</h1>

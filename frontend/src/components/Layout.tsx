@@ -1,8 +1,9 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Outlet } from "react-router-dom";
 import { LogOut, ShieldCheck } from "lucide-react";
 import { DEMO } from "../lib/api";
 import { ViewLink, useTransitionGate } from "../lib/nav";
+import { smoothScroll } from "../lib/motion";
 import { sections } from "../lib/sections";
 import { useSession } from "../lib/session";
 
@@ -12,6 +13,7 @@ export default function Layout() {
   const { user, signOut, datasets, dataset, select } = useSession();
   const main = useRef<HTMLElement>(null);
   useTransitionGate(main);
+  useEffect(() => (main.current ? smoothScroll(main.current) : undefined), []);
   const link = ({ isActive }: { isActive: boolean }) =>
     `relative flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors ${isActive ? "bg-white/[0.07] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] before:absolute before:inset-y-2 before:-left-0.5 before:w-0.5 before:rounded-full before:bg-accent before:shadow-[0_0_10px_var(--color-accent)]" : "text-ink-2 hover:bg-white/[0.04] hover:text-ink"}`;
   return (
@@ -49,7 +51,7 @@ export default function Layout() {
           </p>
         </div>
       </aside>
-      <main ref={main} className="min-w-0 flex-1 overflow-y-auto">
+      <main ref={main} className="min-w-0 flex-1 overflow-y-auto"><div>
         <nav aria-label="Main (compact)" className="glass flex gap-1 overflow-x-auto rounded-none border-x-0 border-t-0 p-2 md:hidden">
           {sections.map(({ path, title }) => (
             <ViewLink key={path} to={path} end className={({ isActive }) => `flex min-h-10 shrink-0 items-center rounded-lg px-3 text-sm ${isActive ? "bg-raised text-ink" : "text-ink-2"}`}>{title}</ViewLink>
@@ -58,7 +60,7 @@ export default function Layout() {
         </nav>
         {DEMO && <p role="note" className="border-b border-line bg-bg/60 px-6 py-2 text-[13px] text-ink-2 md:px-8">Read-only demo of recorded results from two public research datasets. Sign-in, uploads, training and live AI are switched off; the analyst answers were recorded from the real analyst.</p>}
         <div className="page-frame mx-auto max-w-[1440px] p-6 md:p-8"><Outlet /></div>
-      </main>
+      </div></main>
     </div>
   );
 }
