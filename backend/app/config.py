@@ -21,7 +21,10 @@ class Settings(BaseSettings):
     docs_enabled: bool = False  # /docs and /openapi.json; turn on only for development
     # Optional. Without it the SDK still finds ANTHROPIC_API_KEY or an `ant auth login` profile on its own.
     anthropic_api_key: SecretStr | None = None
+    # Optional. GEMINI_API_KEY env var also works.
+    gemini_api_key: SecretStr | None = None
     analyst_model: str = "claude-opus-5-5"
+    gemini_model: str = "gemini-2.5-flash"
     analyst_fallbacks: bool = True  # server-side refusal fallback; set false on platforms that do not offer it
     analyst_max_steps: int = 6
     analyst_questions_per_10min: int = 20

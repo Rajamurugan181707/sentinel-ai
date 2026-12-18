@@ -149,3 +149,47 @@ def test_endpoint_unconfigured_roles_validation_audit_and_rate_limit(pipeline, m
     assert client.post(url, headers=login(client, "viewer"), json={"question": "q"}).status_code == 403
     monkeypatch.setattr(settings, "analyst_questions_per_10min", 1)
     assert client.post(url, headers=h, json={"question": "again"}).status_code == 429
+
+
+def test_gemini_agent_tool_loop_and_error_handling(pipeline, monkeypatch):
+    client, h, did, db = pipeline
+
+    class FakeHttpResponse:
+        def __init__(self, status_code, payload, text=""):
+            self.status_code = status_code
+            self._payload = payload
+            self.text = text or json.dumps(payload)
+
+        def json(self):
+            return self._payload
+
+    class FakeHttpClient:
+        def __init__(self, responses):
+            self.responses = list(responses)
+            self.calls = []
+
+        def post(self, url, headers=None, json=None):
+            self.calls.append({"url": url, "headers": headers, "json": json})
+            return self.responses.pop(0)
+
+    fake_http = FakeHttpClient([
+        FakeHttpResponse(200, {
+            "candidates": [{"content": {"role": "model", "parts": [{"functionCall": {"name": "get_forecast", "args": {}}}]}, "finishReason": "STOP"}],
+            "usageMetadata": {"promptTokenCount": 12, "candidatesTokenCount": 6},
+        }),
+        FakeHttpResponse(200, {
+            "candidates": [{"content": {"role": "model", "parts": [{"text": "Gemini forecast summary."}]}, "finishReason": "STOP"}],
+            "usageMetadata": {"promptTokenCount": 20, "candidatesTokenCount": 8},
+        }),
+    ])
+    out = agent._ask_gemini(did, "Summarize forecast", [], db, api_key="AIza-fake", http_client=fake_http)
+    assert out["answer"] == "Gemini forecast summary."
+    assert out["model"] == settings.gemini_model
+    assert out["sources"] == [{"tool": "get_forecast", "input": {}}]
+    assert out["tokens"] == {"input": 32, "output": 14}
+    assert fake_http.calls[0]["headers"]["x-goog-api-key"] == "AIza-fake"
+    assert "functionResponse" in fake_http.calls[1]["json"]["contents"][-1]["parts"][0]
+
+    bad_key_http = FakeHttpClient([FakeHttpResponse(400, {"error": {"message": "API_KEY_INVALID"}}, text="API_KEY_INVALID")])
+    with pytest.raises(agent.AnalystAuthError):
+        agent._ask_gemini(did, "hi", [], db, api_key="bad", http_client=bad_key_http)
