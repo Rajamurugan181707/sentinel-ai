@@ -213,3 +213,59 @@ def test_gemini_loop_is_capped_and_handles_empty_answers(pipeline, monkeypatch):
     blocked = NS(candidates=[], usage_metadata=None, prompt_feedback=NS(block_reason="SAFETY"))
     out = agent.ask(did, "q", [], db, client=FakeGemini([blocked]), provider="gemini")
     assert "no answer" in out["answer"] and "SAFETY" in out["answer"]
+
+
+def test_gemini_retries_busy_errors_but_not_bad_keys(pipeline, monkeypatch):
+    from google.genai import errors
+
+    from app.analyst import gemini
+
+    client, h, did, db = pipeline
+    monkeypatch.setattr(gemini.time, "sleep", lambda s: None)
+    busy = errors.ServerError(503, {"error": {"message": "high demand"}})
+    ok = g_reply([g_part(text="Back online.")])
+    flaky = FakeGemini([ok])
+    seq = [busy, busy, ok]
+    flaky.models.generate_content = lambda **kw: (_ for _ in ()).throw(seq.pop(0)) if isinstance(seq[0], Exception) else seq.pop(0)
+    assert agent.ask(did, "q", [], db, client=flaky, provider="gemini")["answer"] == "Back online."
+    assert seq == []  # two failures, then the answer
+
+    denied = errors.ClientError(403, {"error": {"message": "bad key"}})
+    calls = []
+    bad = FakeGemini([ok])
+    bad.models.generate_content = lambda **kw: calls.append(1) or (_ for _ in ()).throw(denied)
+    with pytest.raises(errors.ClientError):
+        agent.ask(did, "q", [], db, client=bad, provider="gemini")
+    assert len(calls) == 1  # no retry for a rejected key
+
+    monkeypatch.setattr(settings, "analyst_gemini_fallback_model", "")
+    always = FakeGemini([ok])
+    n = []
+    always.models.generate_content = lambda **kw: n.append(1) or (_ for _ in ()).throw(busy)
+    with pytest.raises(errors.ServerError):
+        agent.ask(did, "q", [], db, client=always, provider="gemini")
+    assert len(n) == 4  # first try plus three retries, then it gives up
+
+
+def test_gemini_falls_back_to_a_second_model_when_the_first_stays_busy(pipeline, monkeypatch):
+    from google.genai import errors
+
+    from app.analyst import gemini
+
+    client, h, did, db = pipeline
+    monkeypatch.setattr(gemini.time, "sleep", lambda s: None)
+    monkeypatch.setattr(settings, "analyst_gemini_model", "main-model")
+    monkeypatch.setattr(settings, "analyst_gemini_fallback_model", "backup-model")
+    seen = []
+
+    def gen(**kw):
+        seen.append(kw["model"])
+        if kw["model"] == "main-model":
+            raise errors.ServerError(503, {"error": {"message": "high demand"}})
+        return g_reply([g_part(text="Answered by the backup.")])
+
+    fake = FakeGemini([g_reply([g_part(text="unused")])])
+    fake.models.generate_content = gen
+    out = agent.ask(did, "q", [], db, client=fake, provider="gemini")
+    assert out["answer"] == "Answered by the backup." and out["model"] == "backup-model"
+    assert seen == ["main-model"] * 4 + ["backup-model"]

@@ -2,6 +2,8 @@ import time
 from collections import defaultdict, deque
 from typing import Literal
 
+import logging
+
 import anthropic
 from google.genai import errors as genai_errors
 from fastapi import APIRouter, Depends, HTTPException
@@ -15,6 +17,7 @@ from app.database.audit import audit
 from app.database.models import Dataset, User
 from app.database.session import get_db
 
+log = logging.getLogger("sentinel.analyst")
 router = APIRouter(prefix="/datasets/{dataset_id}/analyst", tags=["analyst"])
 _recent: dict[int, deque] = defaultdict(deque)  # shortcut: per-process limiter; use a shared store with several workers
 
@@ -62,8 +65,13 @@ def ask(dataset_id: int, body: Question, user: User = Depends(require_role("admi
     except anthropic.APIError:
         raise HTTPException(502, "The model service failed; try again")
     except genai_errors.APIError as e:
+        log.warning("Gemini request failed: %s %s", e.code, str(e)[:300])
         if e.code in (401, 403):
             raise HTTPException(503, "The AI analyst's credentials were rejected")
-        raise HTTPException(429 if e.code == 429 else 502, "The model is rate limited; try again shortly" if e.code == 429 else "The model service failed; try again")
+        if e.code == 429:
+            raise HTTPException(429, "The model is rate limited; try again shortly")
+        if e.code in (500, 503, 504):
+            raise HTTPException(503, "The model is busy right now; try again in a moment")
+        raise HTTPException(502, "The model service failed; try again")
     audit(db, "analyst.ask", user.id, f"dataset {dataset_id}, {len(body.question)} chars, tools: {','.join(s['tool'] for s in out['sources'])}")
     return out

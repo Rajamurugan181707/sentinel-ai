@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     analyst_provider: str = "auto"  # auto, anthropic or gemini; auto uses Anthropic if its key is set, else Gemini
     analyst_model: str = "claude-opus-5-5"  # Anthropic model
     analyst_gemini_model: str = "gemini-3.5-flash-lite"
+    analyst_gemini_fallback_model: str = "gemini-3.5-flash"  # tried once if the main model stays busy; empty turns it off
     analyst_fallbacks: bool = True  # server-side refusal fallback; set false on platforms that do not offer it
     analyst_max_steps: int = 6
     analyst_questions_per_10min: int = 20

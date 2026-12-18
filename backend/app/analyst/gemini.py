@@ -1,13 +1,19 @@
 """The same read-only analyst loop as agent.py, on Gemini. Tools, rules and the shape of the answer are shared."""
 import json
+import logging
+import time
 
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 from sqlalchemy.orm import Session
 
 from app.analyst.agent import SYSTEM
 from app.analyst.tools import MAX_CHARS, TOOLS, render, run_tool
 from app.config import settings
+
+log = logging.getLogger("sentinel.analyst")
+_RETRY_CODES = {429, 500, 503, 504}  # busy or briefly unavailable; anything else (bad key, bad request) fails at once
+_WAITS = (1, 3, 8)
 
 
 def _client():
@@ -19,6 +25,28 @@ def _declaration(t: dict) -> types.FunctionDeclaration:
     # Gemini rejects an object with no properties, so a tool that takes no arguments is declared without parameters.
     return types.FunctionDeclaration(name=t["name"], description=t["description"],
                                      parameters_json_schema=schema if schema.get("properties") else None)
+
+
+def _generate(client, **kw):
+    """Retries a busy model, then tries the fallback model. Returns (response, model that answered)."""
+    models = [kw.pop("model")]
+    if settings.analyst_gemini_fallback_model and settings.analyst_gemini_fallback_model != models[0]:
+        models.append(settings.analyst_gemini_fallback_model)
+    for i, model in enumerate(models):
+        for wait in (*_WAITS, None):
+            try:
+                return client.models.generate_content(model=model, **kw), model
+            except errors.APIError as e:
+                if e.code not in _RETRY_CODES:
+                    raise
+                last = i == len(models) - 1
+                if wait is None:
+                    if last:
+                        raise
+                    log.warning("%s stayed busy (%s); trying %s", model, e.code, models[i + 1])
+                    break
+                log.warning("%s answered %s; retrying in %ss", model, e.code, wait)
+                time.sleep(wait)
 
 
 def _text(content) -> str:
@@ -37,7 +65,7 @@ def ask(dataset_id: int, question: str, history: list[dict], db: Session, client
     sources, tokens = [], {"input": 0, "output": 0}
     model = settings.analyst_gemini_model
     for _ in range(settings.analyst_max_steps):
-        resp = client.models.generate_content(model=model, contents=contents, config=config)
+        resp, model = _generate(client, model=settings.analyst_gemini_model, contents=contents, config=config)
         u = resp.usage_metadata
         tokens["input"] += (u.prompt_token_count or 0) if u else 0
         tokens["output"] += (u.candidates_token_count or 0) if u else 0
